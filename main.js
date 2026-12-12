@@ -146,12 +146,13 @@ async function prepare(){
     const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'});
     const info=gl?.getExtension('WEBGL_debug_renderer_info');
     const renderer=info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):'';
-    if(!gl||/SwiftShader|llvmpipe|Software Rasterizer|Softpipe/i.test(renderer)){
+    if(!gl){
       const {makeLite}=await import('./lite.js?v=studio-light-1');
       stage=makeLite(first);still=true
     }else{
-      const {makeStage}=await import('./watch.js?v=studio-light-1');
-      stage=await makeStage(canvas,first,gl)
+      const {makeStage}=await import('./watch.js?v=pbr-realism-2');
+      stage=await makeStage(canvas,first,gl);
+      if(/SwiftShader|llvmpipe|Software Rasterizer|Softpipe/i.test(renderer))still=true
     }
   }catch(err){
     console.warn('Using CSS watch layers',err);
@@ -348,7 +349,7 @@ function draw(time){
   const y=mix(baseY+height*(.061*rise+.026*loupe-entrance*.055),-height*.006,f);
   const x=portrait?0:width*.022*(1-f);
   const shadow=s.shadow;
-  shadow.style.cssText='width:'+restingSpan*.65+'px;height:'+restingSpan*.09+'px;left:'+(width/2+x)+'px;top:'+(ground*height)+'px;opacity:'+((1-f)*(1-.66*rise))+';';
+  shadow.style.cssText='width:'+restingSpan*.58+'px;height:'+restingSpan*.07+'px;left:'+(width/2+x)+'px;top:'+(ground*height)+'px;opacity:'+((1-f)*(1-.66*rise))+';';
   stage.frame({t:artTime,spread:f,yaw,pitch,roll,span,x,y,portrait,selected:s.selected})
 }
 addEventListener('scroll',()=>{dirty=true},{passive:true});
