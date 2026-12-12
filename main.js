@@ -150,7 +150,7 @@ async function prepare(){
       const {makeLite}=await import('./lite.js?v=studio-light-1');
       stage=makeLite(first);still=true
     }else{
-      const {makeStage}=await import('./watch.js?v=pbr-realism-2');
+      const {makeStage}=await import('./watch.js?v=soft-shadow-3');
       stage=await makeStage(canvas,first,gl);
       if(/SwiftShader|llvmpipe|Software Rasterizer|Softpipe/i.test(renderer))still=true
     }
@@ -349,8 +349,9 @@ function draw(time){
   const y=mix(baseY+height*(.061*rise+.026*loupe-entrance*.055),-height*.006,f);
   const x=portrait?0:width*.022*(1-f);
   const shadow=s.shadow;
-  shadow.style.cssText='width:'+restingSpan*.58+'px;height:'+restingSpan*.07+'px;left:'+(width/2+x)+'px;top:'+(ground*height)+'px;opacity:'+((1-f)*(1-.66*rise))+';';
-  stage.frame({t:artTime,spread:f,yaw,pitch,roll,span,x,y,portrait,selected:s.selected})
+  const shadowStrength=(1-f)*(1-.68*rise)*(1-.25*loupe)*(1-.35*entrance);
+  shadow.style.cssText='width:'+restingSpan*(.63+.18*rise)+'px;height:'+restingSpan*(.085+.035*rise)+'px;left:'+(width/2+x)+'px;top:'+(ground*height)+'px;opacity:'+(shadowStrength*(stage.realShadows?.28:.9))+';';
+  stage.frame({t:artTime,spread:f,yaw,pitch,roll,span,x,y,portrait,selected:s.selected,groundY:height*(.5-ground),shadowStrength})
 }
 addEventListener('scroll',()=>{dirty=true},{passive:true});
 addEventListener('resize',()=>{dirty=resize=true});
