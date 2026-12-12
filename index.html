@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" data-scene="eden">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5d6cb">
+  <title>Kairos — Eden</title>
+  <meta name="description" content="Three mechanical timepieces in three gardens. Turn the watches, look through the sapphire, and separate the movement layer by layer.">
+  <link rel="icon" href="seal.svg">
+  <link rel="preload" href="assets/enamel.jpg" as="image">
+  <link rel="preload" href="assets/cormorant-garamond.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="modulepreload" href="watch.js">
+  <link rel="modulepreload" href="vendor/three.module.min.js">
+  <script>const sceneHash=location.hash.slice(1).toLowerCase();if(['eden','vesper','sanctus'].includes(sceneHash))document.documentElement.dataset.scene=sceneHash</script>
+</head>
+<body>
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="seal" viewBox="0 0 56 60">
+        <g fill="currentColor" stroke="none">
+          <path d="M28 0 32 7 30 19 41 17 47 21 41 25 30 23 31 43 28 59 25 43 26 23 15 25 9 21 15 17 26 19 24 7Z"/>
+          <path d="m19 4 2.7 9L12 8l7 8-12-2L19 4Zm18 0-2.7 9L44 8l-7 8 12-2L37 4Z" opacity=".8"/>
+          <path d="m24 48-3-7-9-5 6 6 6 2M32 48l3-7 9-5-6 6-6 2"/>
+        </g>
+        <g fill="none" stroke="currentColor" stroke-width="1.25">
+          <path d="M22 39Q8 33 4 18m30 21q14-6 18-21M6 22 0 18m8 10-7-3m11 8-8-2m13 6-8-2m41-13 6-4m-8 10 7-3m-11 8 8-2m-13 6 8-2M11 31l-1-6m6 11-2-8m7 11-3-9m27 1 1-6m-6 11 2-8m-7 11 3-9"/>
+        </g>
+      </symbol>
+      <symbol id="layers" viewBox="0 0 28 28"><path d="m2 9 12-6 12 6-12 6L2 9Zm0 5 12 6 12-6M2 19l12 6 12-6"/></symbol>
+      <symbol id="spin" viewBox="0 0 32 32"><ellipse cx="16" cy="19" rx="14" ry="5.6" transform="rotate(-13 16 19)" stroke-dasharray="48 6 16"/><circle cx="16" cy="15" r="10"/><path d="M16 5c-5 2-6 16 0 20 6-4 5-18 0-20Z"/></symbol>
+      <symbol id="lens" viewBox="0 0 28 28"><circle cx="12" cy="12" r="8.4"/><path d="m18.5 18.5 6 6M8 12h8m-4-4v8"/></symbol>
+      <symbol id="info" viewBox="0 0 28 28"><circle cx="14" cy="14" r="10.5"/><path d="M12.5 12.7h2V20m-2.4 0h4.8"/><circle cx="14" cy="8.4" r=".75" fill="currentColor"/></symbol>
+      <symbol id="close" viewBox="0 0 28 28"><path d="m6 6 16 16M6 22 22 6"/></symbol>
+      <symbol id="drag" viewBox="0 0 34 22"><path d="m6 6-5 5 5 5m22-10 5 5-5 5M1 11h9m14 0h9"/><rect x="13" y="3" rx="4" width="8" height="16"/></symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="2.4"/></symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path d="m7 5 12 7-12 7Z" fill="currentColor"/></symbol>
+    </defs>
+  </svg>
+  <main id="stage">
+    <div class="landscape" aria-hidden="true">
+      <div class="plate" data-name="eden"><video playsinline muted loop preload="none"></video></div>
+      <div class="plate" data-name="vesper"><video playsinline muted loop preload="none"></video></div>
+      <div class="plate" data-name="sanctus"><video playsinline muted loop preload="none"></video></div>
+    </div>
+    <div class="wash"></div><div class="shade"></div>
+    <div id="shadow"></div>
+    <div id="fallback" hidden><div class="band"></div><div class="casing"><i></i></div></div>
+    <canvas id="model" aria-label="Interactive Kairos watch. Drag to turn it, tap to spin, or press Enter." tabindex="0" role="button"></canvas>
+    <div id="foreground" aria-hidden="true"></div>
+    <header>
+      <a class="brand" href="#eden" aria-label="Kairos home"><svg><use href="#seal"/></svg><span>KAIROS</span></a>
+      <div class="actions">
+        <button id="audio" class="pill glass" aria-label="Play garden sound" aria-pressed="false">
+          <span class="wave"><i></i><i></i><i></i><i></i><i></i></span><span class="label">Sound off</span>
+        </button>
+        <button id="menu" class="round glass" aria-label="Open collection" aria-controls="collection" aria-expanded="false"><span></span><span></span></button>
+      </div>
+    </header>
+    <section class="intro" aria-live="polite">
+      <div class="verse"><span class="flourish"></span><span id="verse">Genesis 2:8</span></div>
+      <h1 id="name">Eden</h1>
+      <p id="material">Rose gold &amp; mother-of-pearl</p>
+    </section>
+    <button id="unfold" class="glass pill" aria-pressed="false"><svg><use href="#layers"/></svg><span>Exploded view</span></button>
+    <div class="tools" aria-label="Watch controls">
+      <button id="turn" aria-label="Spin watch 360 degrees"><span class="round glass"><svg><use href="#spin"/></svg></span><span>360° Spin</span></button>
+      <button id="zoom" aria-label="Inspect watch up close" aria-pressed="false"><span class="round glass"><svg><use href="#lens"/></svg></span><span>Zoom</span></button>
+      <button id="details" aria-controls="story" aria-expanded="false"><span class="round glass"><svg><use href="#info"/></svg></span><span>Details</span></button>
+    </div>
+    <aside id="story" aria-labelledby="story-title" inert>
+      <div class="verse"><span class="flourish"></span><span id="ref"></span></div>
+      <h2 id="story-title"></h2><p id="description"></p><dl id="specs"></dl>
+    </aside>
+    <section id="assembly" aria-label="Watch layers" inert>
+      <div class="verse"><span class="flourish"></span><span>The movement</span></div>
+      <h2 id="part-title">Inside Eden</h2>
+      <p id="part-text"></p>
+      <div id="parts"></div>
+    </section>
+    <button id="back" class="round glass" aria-label="Return to the watch"><svg><use href="#close"/></svg></button>
+    <footer>
+      <button id="motion" aria-label="Pause scene"><span class="round glass"><svg><use href="#pause"/></svg></span><span>Pause scene</span></button>
+      <nav id="switcher" aria-label="Choose a timepiece">
+        <a href="#eden" data-to="0"><span class="dial"></span><span>Eden</span></a>
+        <a href="#vesper" data-to="1"><span class="dial"></span><span>Vesper</span></a>
+        <a href="#sanctus" data-to="2"><span class="dial"></span><span>Sanctus</span></a>
+      </nav>
+      <span class="hint"><svg><use href="#drag"/></svg>Drag to rotate</span>
+    </footer>
+    <section id="collection" aria-label="The collection" role="dialog" aria-modal="true" inert>
+      <div class="verse"><span class="flourish"></span>The collection</div>
+      <nav>
+        <a href="#eden" data-to="0"><span class="dial"></span><span>Eden</span><em>Garden of dawn</em></a>
+        <a href="#vesper" data-to="1"><span class="dial"></span><span>Vesper</span><em>Moonlit waters</em></a>
+        <a href="#sanctus" data-to="2"><span class="dial"></span><span>Sanctus</span><em>The last light</em></a>
+      </nav>
+    </section>
+    <div class="loading" role="status"><svg><use href="#seal"/></svg></div>
+  </main>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
