@@ -3,9 +3,9 @@ import {RoundedBoxGeometry} from './vendor/RoundedBoxGeometry.js';
 
 const PI=Math.PI, TAU=2*PI, {sin,cos}=Math;
 const styles=[
-  {alloy:0xdf8d62, polish:0xf9ba92, shadow:0x9b4832, jewel:0x901842, ink:'#512116', light:'#fff1d2', bevels:120},
-  {alloy:0xd9e4f0, polish:0xf2f6ff, shadow:0x60718e, jewel:0x092e91, ink:'#fff5da', light:'#eff6ff', bevels:0},
-  {alloy:0xe9a332, polish:0xf6c161, shadow:0xa2661c, jewel:0x43110a, ink:'#ffdb93', light:'#fff4c4', bevels:0}
+  {alloy:0xd9a38e, polish:0xe9bda9, shadow:0x9e7767, jewel:0x901842, ink:'#512116', light:'#fff1d2', bevels:120},
+  {alloy:0xd6d5d3, polish:0xe7e6e3, shadow:0x92969a, jewel:0x092e91, ink:'#fff5da', light:'#eff6ff', bevels:0},
+  {alloy:0xd8b36a, polish:0xe8c78a, shadow:0xa38a54, jewel:0x43110a, ink:'#ffdb93', light:'#fff4c4', bevels:0}
 ];
 
 function attach(parent,obj,x=0,y=0,z=0){
@@ -51,46 +51,57 @@ function lighting(id){
   environment.value=textureCache.get(id);
   sceneTint.value.setHex([0xffe6d9,0xc5d5ff,0xffd098][id])
 }
+// Prefiltered HDR studio: bright reflection cards, soft overhead light and dark negative fill.
+function studioEnvironment(renderer){
+  const room=new T.Scene();room.background=new T.Color().setRGB(.055,.058,.065);
+  const card=(x,y,z,w,h,power,tint)=>{
+    const m=new T.MeshBasicMaterial({color:new T.Color(tint).multiplyScalar(power),side:T.DoubleSide});
+    const p=new T.Mesh(new T.PlaneGeometry(w,h),m);
+    p.position.set(x,y,z);p.lookAt(0,0,0);room.add(p);
+  };
+  card(-4,3,5,2.1,7.2,3.8,0xfff5e9);
+  card(4,1.8,3.8,1.15,5.9,2.45,0xf2f6ff);
+  card(-3,.5,-5,.75,6.8,3.4,0xfff5e7);
+  card(1,5,0,5.5,2.8,1.85,0xffffff);
+  card(0,-5,1,7,5,.26,0xc0c7d0);
+  card(2,-.4,-5,3.4,4.5,.75,0xe3e9ef);
+  const generator=new T.PMREMGenerator(renderer);
+  const target=generator.fromScene(room,0,.1,30);
+  room.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});
+  generator.dispose();return target;
+}
+let brushedMap;
+function grainTexture(){
+  if(brushedMap)return brushedMap;
+  const w=256,h=256,data=new Uint8Array(w*h*4);
+  let seed=2179;
+  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  for(let y=0;y<h;y++){
+    const line=.78+random()*.22;
+    for(let x=0;x<w;x++){
+      const n=Math.round(255*Math.min(1,line+random()*.08)),i=(y*w+x)*4;
+      data[i]=data[i+1]=data[i+2]=n;data[i+3]=255;
+    }
+  }
+  const map=new T.DataTexture(data,w,h,T.RGBAFormat);
+  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(2,3);
+  map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;
+  map.anisotropy=4;map.needsUpdate=true;brushedMap=map;return map;
+}
 function metal(color,roughness=.21,metalness=1,brushed=false){
-  return new T.ShaderMaterial({
-    uniforms:{finish:{value:new T.Color(color)},gloss:{value:roughness},reflectivity:{value:metalness},brush:{value:Number(brushed)},lightYaw,environment,sceneTint},
-    vertexShader:`
-      varying vec3 normalView;
-      varying vec3 surface;
-      void main(){
-        normalView=normalMatrix*normal;
-        surface=position;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-      }`,
-    fragmentShader:`
-      uniform vec3 finish,sceneTint;
-      uniform sampler2D environment;
-      uniform float gloss,reflectivity,brush,lightYaw;
-      varying vec3 normalView,surface;
-      ${finishLightingGLSL}
-      void main(){
-        vec3 n=normalize(normalView);
-        vec3 v=vec3(0.,0.,1.); // Orthographic camera: one parallel viewing direction.
-        vec3 r=reflect(-v,n);
-        float grainPhase=surface.y*420.;
-        float grain=(sin(grainPhase)+.43*sin(grainPhase*.47+surface.x*17.))*.699;
-        grain*=1.-smoothstep(.7,3.8,fwidth(grainPhase));
-        float blur=.070+gloss*.43+grain*brush*.017;
-        vec3 f=fresnelSchlick(mix(vec3(.045),finish,reflectivity),dot(n,v));
-        float top=clamp(.53+r.y*.32,.12,.87);
-        vec3 env=gardenLight(environment,r,lightYaw,1.+gloss*7.);
-        vec3 studio=mix(vec3(.063,.066,.074),vec3(.29,.30,.32),top);
-        vec3 reflection=studio+env*.37+sceneTint*.015+softboxes(r,blur)*(.74-gloss*.55);
-        vec3 albedo=finish*(.34+.48*max(dot(n,normalize(vec3(-.48,.61,.55))),0.));
-        vec3 result=(albedo*(1.-reflectivity)*(1.-f)+reflection*f)*(1.+grain*brush*.055);
-        gl_FragColor=vec4(result,1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`
-  })
+  const conductor=metalness>=.7;
+  const mat=new T.MeshPhysicalMaterial({
+    color,metalness:conductor?Math.max(.91,metalness):metalness*.3,
+    roughness:brushed?Math.max(.32,roughness):Math.max(.14,roughness),
+    envMapIntensity:conductor?1.12:.9,
+    clearcoat:conductor?0:.32,clearcoatRoughness:.22,
+    ...(brushed?{roughnessMap:grainTexture()}:{}),
+  });
+  if(brushed&&'anisotropy' in mat){mat.anisotropy=.53;mat.anisotropyRotation=PI/2;}
+  return mat;
 }
 function ring(p,m,r,w,z,t=96){
-  return mesh(p,new T.TorusGeometry(r,w,6,t),m,0,0,z)
+  return mesh(p,new T.TorusGeometry(r,w,12,t),m,0,0,z)
 }
 function disc(p,m,r,d,z,x=0,y=0,n=96){
   let g=new T.CylinderGeometry(r,r,d,n).rotateX(PI/2);return mesh(p,g,m,x,y,z)
@@ -149,13 +160,14 @@ function texture(ctx){
   let tex=new T.CanvasTexture(ctx.canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex
 }
 function canvasFace(id,atlas){
-  const ctx=canvas(),s=styles[id],ink=s.ink;
+  const ctx=canvas(2048),s=styles[id],ink=s.ink;
+  ctx.scale(2,2);
   const side=atlas.naturalWidth/3;
   ctx.drawImage(atlas,side*(id+.027),side*.019,side*.946,side*.946,0,0,1024,1024);
   ctx.translate(512,512);
   // Raised chapter ring, half-minute divisions and inset shadow under the bezel.
   let edge=ctx.createRadialGradient(0,0,362,0,0,512);
-  edge.addColorStop(0,'#00000000');edge.addColorStop(.72,'#19060010');edge.addColorStop(1,'#130807ae');
+  edge.addColorStop(0,'#00000000');edge.addColorStop(.72,'#19060010');edge.addColorStop(1,'#13080768');
   ctx.fillStyle=edge;ctx.fillRect(-512,-512,1024,1024);
   ctx.strokeStyle=ink;ctx.fillStyle=ink;
   function line(r,w){ctx.lineWidth=w;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.stroke()}
@@ -184,10 +196,10 @@ function caseStamp(id){
 }
 function build(id,atlas){
   const s=styles[id],root=new T.Group();
-  const alloy=metal(s.alloy,.30,.94,true),high=metal(s.polish,.13,.98),dark=metal(s.shadow,.34,.92,true),steel=metal(0xc8cdd0,.28,.96,true),
+  const alloy=metal(s.alloy,.36,1,true),high=metal(s.polish,.145,1),dark=metal(s.shadow,.42,1,true),steel=metal(0xc8cdd0,.32,1,true),
     bright=metal(0xe4b877,.22,.96),black=metal(0x191821,.43,.33),enamel=metal(s.jewel,.18,.12),
     ruby=metal(0x9d183b,.16,.12),mark=metal(id===0?0x702c1c:s.polish,.18,.72);
-  const light=new T.MeshBasicMaterial({color:s.light});
+  const light=new T.MeshStandardMaterial({color:s.light,roughness:.48,metalness:.08});
   const body=group(root),strap=group(root),bezel=group(root),face=group(root),hands=group(root),gearbox=group(root),back=group(root);
   const planes=[back,body,gearbox,face,hands,bezel];
   const base=1.39;for(const p of planes)p.position.z=base;
@@ -219,15 +231,22 @@ function build(id,atlas){
     const a=from+(k+.5)*step, w=.91+.094*(.5+.5*cos(a)), length=Math.hypot(ry*cos(a),rz*sin(a))*step;
     const pivot=group(strap,0,ry*sin(a),rz*cos(a));
     pivot.rotation.x=Math.atan2(-rz*sin(a),ry*cos(a));
-    const h=length-.006;
+    const h=length-.017;
     for(let d of [-1,1]){
-      box(pivot,id===2?ceramic:alloy,w*.252,h,.133,d*w*.374,0,0,.027);
-      box(pivot,high,w*.055,h-.003,.148,d*w*.211,0,.012,0);
+      box(pivot,id===2?ceramic:alloy,w*.262,h,.116,d*w*.365,0,0,.022);
+      box(pivot,high,w*.062,h-.003,.125,d*w*.200,0,.008,.009);
       if(!id)box(pivot,dark,w*.016,h,.143,d*w*.168,0,.007,0);
       const pin=disc(pivot,dark,.028,.012,.003,d*w*.5,0,12);pin.rotation.y=PI/2
     }
-    box(pivot,id===1?ceramic:high,w*(id===0?.31:.353),h-.004,.17,0,0,.016,.032);
+    box(pivot,id===1?ceramic:high,w*(id===0?.31:.323),h-.005,.139,0,0,.009,.023);
 
+  }
+  // End links bridge the lugs to the articulated bracelet.
+  for(const sign of [-1,1]){
+    const end=group(strap,0,sign*1.065,1.295);end.rotation.x=-sign*.46;
+    box(end,alloy,.89,.19,.132,0,0,0,.021);
+    box(end,id===1?ceramic:high,.31,.183,.142,0,0,.006,.016);
+    for(const d of [-1,1])box(end,high,.05,.18,.14,d*.198,0,.006,.008);
   }
   box(strap,alloy,.78,.8,.108,0,0,-1.62,.043);
   box(strap,high,.46,.58,.024,0,0,-1.68,.012);
@@ -239,7 +258,7 @@ function build(id,atlas){
   if(s.bevels){
     for(let i=0;i<s.bevels;i++){
       const a=i*TAU/s.bevels,b=group(bezel);b.rotation.z=a;
-      const ridge=box(b,high,id===2?.042:.027,.074,.017,0,.953,.204,0);
+      const ridge=box(b,high,.017,.065,.012,0,.953,.204,.004);
       ridge.rotation.x=-.79;
     }
   }else if(id===1){
@@ -266,55 +285,39 @@ function build(id,atlas){
         vec3 r=reflect(-v,normal);
         float facing=clamp(dot(normal,v),0.,1.);
         // Low head-on reflection, stronger edge reflection, with a subtle sapphire coating.
-        float fresnel=.021+.46*pow(1.-facing,5.);
+        float fresnel=.012+.48*pow(1.-facing,5.);
         float lip=smoothstep(.91,1.,length(plane));
         vec3 card=softboxes(r,.097);
-        vec3 reflected=.45*gardenLight(environment,r,lightYaw,2.)+card+vec3(.12,.145,.18);
+        vec3 reflected=card+vec3(.08,.095,.12);
         reflected*=mix(vec3(.91,.97,1.07),vec3(1.),facing);
-        float alpha=clamp(fresnel*(.32+.52*min(1.4,dot(reflected,vec3(.2126,.7152,.0722))))+.059*lip,0.,.49);
+        float alpha=clamp(fresnel*(.32+.52*min(1.4,dot(reflected,vec3(.2126,.7152,.0722))))+.026*lip,0.,.43);
         gl_FragColor=vec4(reflected,alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
   });
-  const glass=mesh(bezel,new T.SphereGeometry(.867,64,16,0,TAU,0,PI/2),lens,0,0,.23);
-  glass.rotation.x=PI/2;glass.scale.y=.083;
+  const glass=mesh(bezel,new T.SphereGeometry(.867,96,24,0,TAU,0,PI/2),lens,0,0,.23);
+  glass.rotation.x=PI/2;glass.scale.y=.089;glass.renderOrder=10;
+  ring(bezel,dark,.862,.006,.221,144);
   // Dial surface is its own detachable disc. Typography is painted at full dial resolution.
   const artwork=canvasFace(id,atlas);
   disc(face,dark,.857,.053,.092);
-  const paint=new T.ShaderMaterial({
-    uniforms:{dial:{value:texture(artwork)},sceneTint,open},
-    vertexShader:`varying vec3 nd; varying vec2 tex;
-      void main(){nd=normalMatrix*normal;tex=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`uniform sampler2D dial; uniform vec3 sceneTint; uniform float open;
-      varying vec3 nd; varying vec2 tex;
-      float handShade(vec2 pt,vec2 axis,float width){
-        float along=clamp(dot(pt,axis)/dot(axis,axis),0.,1.);
-        return 1.-smoothstep(.0,width*(1.3-along*.57),length(pt-axis*along));
-      }
-      void main(){
-        vec2 p=tex*2.-1.;vec3 n=normalize(nd);
-        float radius=length(p);
-        vec3 pigment=texture2D(dial,tex).rgb;
-        float lambert=max(0.,dot(n,normalize(vec3(-.35,.64,.68))));
-        float directional=smoothstep(-1.1,.95,-.57*p.x+.48*p.y+n.x*.6);
-        float edge=1.-.25*smoothstep(.87,1.,radius);
-        vec2 v=p-vec2(.024,-.034);
-        float shadow=max(handShade(v,vec2(-.511,.351),.082),handShade(v,vec2(.695,.504),.072));
-        float sheen=pow(max(0.,dot(n,normalize(vec3(-.16,.33,.93)))),17.);
-        vec3 result=pigment*edge*(.66+.22*lambert+.17*directional)*(1.-shadow*.29*(1.-open));
-        result+=sceneTint*.019*sheen*(.45+.55*directional);
-        gl_FragColor=vec4(result,1.);
-        #include <colorspace_fragment>
-      }`
+  // Three distinct stone finishes retain the original artwork and typography.
+  const dialMap=texture(artwork);dialMap.anisotropy=8;
+  const paint=new T.MeshPhysicalMaterial({
+    map:dialMap,color:0xffffff,
+    metalness:[.08,.015,.025][id],roughness:[.32,.42,.25][id],
+    clearcoat:[.30,.23,.55][id],clearcoatRoughness:[.32,.33,.23][id],
+    envMapIntensity:[.65,.53,.62][id],bumpMap:dialMap,bumpScale:[.008,.003,.004][id],
   });
-  mesh(face,new T.CircleGeometry(.854,128),paint,0,0,.12);
+  if(id===0&&'iridescence' in paint){paint.iridescence=.23;paint.iridescenceIOR=1.45;paint.iridescenceThicknessRange=[180,350];}
+  mesh(face,new T.CircleGeometry(.854,160),paint,0,0,.12);
   ring(face,high,.838,.008,.136);
   for(let j=0;j<12;j++){
     const hour=group(face);hour.rotation.z=-j*TAU/12;
     const wide=j%3===0, l=wide?.159:.117,y=.76-l/2;
 
-    const d=wide?.034:.024;
+    const d=wide?.028:.019;
     const foot=j===0?.68:y-l*.52;
     prism(hour,dark,[[-d,.78],[d,.78],[0,foot]],.13,.008,.003);
     prism(hour,high,[[-d,.78],[.002,.78],[0,foot]],.143,.012,.002);
@@ -328,7 +331,7 @@ function build(id,atlas){
       box(a,m,.066+w,.02+w,.013,x,y,0,.003).rotation.z=t*PI/2
     }
   }
-  cross(id?dark:mark,.017,.131);cross(high,0,.148);
+  cross(id?dark:mark,.011,.131);cross(high,0,.145);
   mesh(face,new T.OctahedronGeometry(.03),enamel,0,.552,.163);
   // Dauphine hands, split along a raised ridge, each with a different polished facet.
   function hand(angle,length,width,z){
@@ -385,8 +388,8 @@ function build(id,atlas){
   ring(rotor,high,.33,.015,-.021);disc(rotor,black,.311,.014,-.029);
   box(rotor,high,.35,.052,.025,0,.07,-.04,.008);box(rotor,high,.052,.45,.025,0,0,-.04,.008);
   // Keep the moving hands and oscillating mass independent from the fixed groups.
-  second.removeFromParent();rotor.removeFromParent();
-  [strap,...planes].forEach(batch);hands.add(second);back.add(rotor);
+  second.removeFromParent();rotor.removeFromParent();glass.removeFromParent();
+  [strap,...planes].forEach(batch);hands.add(second);back.add(rotor);bezel.add(glass);
   const travel=[-3.64,-2.14,-.48,1.03,2.28,3.48];
   const lift=planes.map(()=>0);
   return {root,artwork,update(t,spread,portrait,selected=-1){
@@ -411,9 +414,13 @@ function build(id,atlas){
 export async function makeStage(el,first,context){
   const atlas=new Image();atlas.src=new URL('./assets/enamel.jpg',import.meta.url);await atlas.decode();
   const renderer=new T.WebGLRenderer({canvas:el,context,alpha:true,antialias:true,powerPreference:'high-performance'});
-  renderer.setClearColor(0,0);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+  renderer.setClearColor(0,0);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,1,15000);
   camera.position.z=6000;
+  const studio=studioEnvironment(renderer);scene.environment=studio.texture;
+  const fill=new T.HemisphereLight(0xfffaf2,0x414754,.43);scene.add(fill);
+  const key=new T.DirectionalLight(0xfff3e7,1.65);key.position.set(-3,4,5);scene.add(key);
+  const bounce=new T.DirectionalLight(0xe5edff,.52);bounce.position.set(4,1,3);scene.add(bounce);
   renderer.debug.checkShaderErrors=true;
   let model,w=1,h=1,theme=first;
   function choose(id){
