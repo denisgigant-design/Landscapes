@@ -9,6 +9,31 @@
   <link rel="icon" href="seal.svg">
   <link rel="preload" href="assets/cormorant-garamond.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="style.css">
+
+<style id="atlas-editorial">
+.atlas{background:#12181e;color:#efe9dc;padding:clamp(54px,8vw,130px) clamp(18px,7vw,100px);position:relative;overflow:hidden}
+.atlas::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 38% -20%,#3b43465e,transparent 58%);pointer-events:none}
+.atlas-wrap{position:relative;max-width:1450px;margin:auto}.atlas-heading{display:grid;grid-template-columns:1.55fr .75fr;align-items:end;gap:40px;margin-bottom:clamp(28px,5vw,58px)}
+.atlas-kicker{text-transform:uppercase;font-size:clamp(10px,1vw,12px);letter-spacing:.23em;font-weight:600;color:#d4ad80;margin:0 0 12px}.atlas-heading h2{color:#f2ecdf;font-size:clamp(53px,8vw,115px);font-weight:500;line-height:.83;margin:0}
+.atlas-heading h2 em{font-weight:400;color:#d6bd9c}.atlas-heading>p{max-width:31ch;margin:0 0 6px;color:#dad2c5;line-height:1.55;font-size:clamp(16px,1.5vw,21px)}
+.atlas-heading>p a{color:#f1d0a6;text-decoration:underline;text-underline-offset:.2em}
+.atlas-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2.4vw,36px)}.atlas-card{--atlas-accent:#d9af92;min-width:0;background:#191e23;border:1px solid #f2ecdf26}
+.atlas-vesper{--atlas-accent:#aebfd8}.atlas-sanctus{--atlas-accent:#e0bb70}.atlas-card>a{display:block;color:inherit;height:100%}.atlas-card>a:focus-visible,.atlas-matrix a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.atlas-image{aspect-ratio:4/4.2;overflow:hidden;position:relative;background:#2c2d30}.atlas-image::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#100e1170,transparent 27%,transparent 77%,#100e1140);pointer-events:none}
+.atlas-image img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 49%;transition:transform .65s cubic-bezier(.22,.6,.23,1)}
+.atlas-vesper .atlas-image img{object-position:center 44%}.atlas-number{position:absolute;z-index:1;top:14px;left:15px;display:grid;place-items:center;min-width:34px;min-height:34px;border:1px solid #fdf2d970;color:#fff4df;font-size:10px;letter-spacing:.13em;background:#1a1e22bb}
+.atlas-copy{position:relative;padding:16px clamp(13px,2.2vw,30px) 20px;min-height:120px}.atlas-copy p{color:var(--atlas-accent);margin:0 27px 5px 0;font-size:10px;letter-spacing:.115em;text-transform:uppercase;line-height:1.4}
+.atlas-copy p span{opacity:.68;padding-inline:3px}.atlas-copy h3{margin:0;color:#f6eee0;line-height:.95;font-size:clamp(39px,4.2vw,67px);font-weight:400}.atlas-copy>span{display:block;color:#dbd4c8;font-size:13px;margin-top:8px}.atlas-copy b{font:400 18px/1 system-ui;position:absolute;top:18px;right:20px;color:var(--atlas-accent)}
+@media(hover:hover){.atlas-card>a:hover img{transform:scale(1.055)}.atlas-card>a:hover .atlas-copy{background:#ffffff08}}
+.atlas-matrix{margin:clamp(58px,8vw,106px) auto 0;max-width:1120px;text-align:left;scroll-margin-top:100px;border-top:1px solid #a68d7655;padding-top:24px}.atlas-matrix .atlas-kicker{color:#795c3f}
+.atlas-matrix-title h3{font-size:clamp(36px,5vw,65px);font-weight:500;margin:0 0 20px;line-height:1}
+.atlas-matrix table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:clamp(11px,1.5vw,16px);line-height:1.35;color:#271e19}
+.atlas-matrix th,.atlas-matrix td{padding:clamp(7px,1.7vw,20px) clamp(4px,1.5vw,14px);border-bottom:1px solid #a68d7666;text-align:left;overflow-wrap:break-word}
+.atlas-matrix thead th{background:#eee5d9;color:#3e2d22}.atlas-matrix tbody th{color:#543d2b;font-weight:600}.atlas-matrix th:first-child{width:26%}
+.atlas-matrix thead a{text-decoration:underline;text-underline-offset:.2em}.atlas-matrix .atlas-sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+@media(max-width:720px){.atlas-heading{grid-template-columns:1fr;gap:18px}.atlas-heading br{display:none}.atlas-heading h2{line-height:.92}.atlas-heading>p{max-width:43ch}.atlas-grid{grid-template-columns:1fr;gap:10px}.atlas-card>a{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr)}.atlas-image{aspect-ratio:1.22}.atlas-copy{align-self:center;min-height:0;padding:10px 24px 12px 12px}.atlas-copy b{top:12px;right:8px}.atlas-number{top:7px;left:7px;min-width:25px;min-height:25px}.atlas-copy h3{font-size:clamp(33px,10vw,55px)}.atlas-copy p{font-size:9px;margin-right:0}.atlas-copy>span{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.atlas-image img{transition:none}}
+</style>
 </head>
 <body>
 <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
@@ -39,7 +64,7 @@
   <symbol id="tick" viewBox="0 0 24 24"><path d="m3 13 6 6L21 5"/></symbol>
   </defs></svg>
 <header id="top">
-  <div class="left-nav"><button aria-controls="menu" id="toggle" aria-label="Menu" aria-expanded="false"><i></i><span>Menu</span></button><a href="#compare">Timepieces</a></div>
+  <div class="left-nav"><button aria-controls="menu" id="toggle" aria-label="Menu" aria-expanded="false"><i></i><span>Menu</span></button><a href="#timepieces">Timepieces</a></div>
   <a class="brand" href="#home" aria-label="Kairos home"><svg class="icon seal" aria-hidden="true"><use href="#seal"/></svg>KAIROS</a>
   <div class="right-nav"><button id="audio" aria-label="Play sound" aria-pressed="false"><i></i><i></i><i></i><i></i><i></i></button><button id="bagBtn" aria-controls="basket" aria-label="Open basket"><svg class="icon bag" aria-hidden="true"><use href="#bag"/></svg><span>Basket</span><b>0</b></button></div>
   <div class="progress"></div>
@@ -54,6 +79,19 @@
     <div class="veil"></div>
     <div class="headline"><p class="eyebrow">The Kairos Collection</p><h1>The Sacred Hours</h1>
       <a href="#eden" class="discover"><svg class="icon mouse" aria-hidden="true"><use href="#mouse"/></svg>Scroll to discover</a>
+    </div>
+  </div>
+</section>
+<section class="atlas" id="timepieces" aria-labelledby="atlas-heading">
+  <div class="atlas-wrap">
+    <div class="atlas-heading">
+      <div><p class="atlas-kicker">The Sacred Hours / 01–03</p><h2 id="atlas-heading">Three watches.<br><em>Three moments.</em></h2></div>
+      <p>First light, evening prayer, and the last of the sun. Choose a watch to enter its 3D chapter, or <a href="#spec-matrix">compare the collection</a> at a glance.</p>
+    </div>
+    <div class="atlas-grid">
+      <article class="atlas-card atlas-eden"><a href="#eden" aria-label="Enter the Eden 3D showroom"><div class="atlas-image"><img src="assets/story0.webp" alt="Eden in rose gold worn with an ivory cuff" loading="lazy" decoding="async" width="640" height="700"><span class="atlas-number">I</span></div><div class="atlas-copy"><p>The first light <span>·</span> Genesis 2:8</p><h3>Eden</h3><span>38 mm / Rose gold</span><b aria-hidden="true">↗</b></div></a></article>
+      <article class="atlas-card atlas-vesper"><a href="#vesper" aria-label="Enter the Vesper 3D showroom"><div class="atlas-image"><img src="assets/story1.webp" alt="Vesper’s blue dial with a silver crescent and mountain peaks" loading="lazy" decoding="async" width="640" height="700"><span class="atlas-number">II</span></div><div class="atlas-copy"><p>Evening prayer <span>·</span> Psalm 8:3</p><h3>Vesper</h3><span>40 mm / Platinum</span><b aria-hidden="true">↗</b></div></a></article>
+      <article class="atlas-card atlas-sanctus"><a href="#sanctus" aria-label="Enter the Sanctus 3D showroom"><div class="atlas-image"><img src="assets/story2.webp" alt="Sanctus in gold and black worn with a tailored cuff" loading="lazy" decoding="async" width="640" height="700"><span class="atlas-number">III</span></div><div class="atlas-copy"><p>The golden hour <span>·</span> John 8:12</p><h3>Sanctus</h3><span>42 mm / Yellow gold</span><b aria-hidden="true">↗</b></div></a></article>
     </div>
   </div>
 </section>
@@ -205,6 +243,16 @@
 <section class="compare" id="compare">
   <div class="reveal"><p class="eyebrow">The collection</p><h2>Find your timepiece</h2></div>
   <div class="lineup"><article><a href="#eden"><img loading="lazy" src="assets/alt0.webp" alt="Rose gold & mother-of-pearl"><h3>Eden</h3></a><p>38 mm rose gold<br>Pink mother-of-pearl</p><strong>€4,850</strong><button class="buy" data-add="0"><svg class="icon bag" aria-hidden="true"><use href="#bag"/></svg>Add to basket</button></article><article><a href="#vesper"><img loading="lazy" src="assets/story1.webp" alt="Platinum & lapis lazuli"><h3>Vesper</h3></a><p>40 mm platinum<br>Lapis lazuli</p><strong>€6,250</strong><button class="buy" data-add="1"><svg class="icon bag" aria-hidden="true"><use href="#bag"/></svg>Add to basket</button></article><article><a href="#sanctus"><img loading="lazy" src="assets/alt2.webp" alt="Yellow gold & black onyx"><h3>Sanctus</h3></a><p>42 mm yellow gold<br>Black onyx</p><strong>€5,600</strong><button class="buy" data-add="2"><svg class="icon bag" aria-hidden="true"><use href="#bag"/></svg>Add to basket</button></article></div>
+  <section class="atlas-matrix" id="spec-matrix" aria-labelledby="spec-matrix-title">
+    <div class="atlas-matrix-title"><p class="atlas-kicker">Collector’s reference</p><h3 id="spec-matrix-title">Compare the collection</h3></div>
+    <table><caption class="atlas-sr">Case diameter, material, dial, movement and concept price by watch</caption><thead><tr><th scope="col">Specification</th><th scope="col"><a href="#eden-details">Eden</a></th><th scope="col"><a href="#vesper-details">Vesper</a></th><th scope="col"><a href="#sanctus-details">Sanctus</a></th></tr></thead><tbody>
+    <tr><th scope="row">Case diameter</th><td>38 mm</td><td>40 mm</td><td>42 mm</td></tr>
+    <tr><th scope="row">Case material</th><td>Rose gold</td><td>Platinum</td><td>Yellow gold</td></tr>
+    <tr><th scope="row">Dial</th><td>Pink mother-of-pearl</td><td>Lapis lazuli</td><td>Black onyx</td></tr>
+    <tr><th scope="row">Movement</th><td>K–01 automatic</td><td>K–02 automatic</td><td>K–03 automatic</td></tr>
+    <tr><th scope="row">Concept price</th><td>€4,850</td><td>€6,250</td><td>€5,600</td></tr>
+    </tbody></table>
+  </section>
 </section>
 <footer id="story">
   <div class="manifesto reveal"><svg class="icon seal" aria-hidden="true"><use href="#seal"/></svg><p class="eyebrow">Our story</p>
@@ -217,7 +265,7 @@
 <dialog id="menu" aria-label="Navigation">
   <div class="drawer-head">Menu <button class="circle x" data-close aria-label="Close"><svg class="icon close" aria-hidden="true"><use href="#close"/></svg></button></div>
   <nav><a href="#home">The Sacred Hours</a><a href="#eden"><span>Eden</span><img src="assets/story0.webp" loading="lazy" alt=""></a><a href="#vesper"><span>Vesper</span><img src="assets/story1.webp" loading="lazy" alt=""></a><a href="#sanctus"><span>Sanctus</span><img src="assets/story2.webp" loading="lazy" alt=""></a></nav>
-  <div class="subnav"><a href="#movement">The movement</a><a href="#compare">Compare watches</a><a href="#story">Our story</a></div>
+  <div class="subnav"><a href="#timepieces">All three watches</a><a href="#movement">The movement</a><a href="#spec-matrix">Compare watches</a><a href="#story">Our story</a></div>
 </dialog>
 <dialog id="basket" aria-labelledby="basket-title">
   <div class="drawer-head"><span id="basket-title">Your basket</span><button class="circle x" data-close aria-label="Close"><svg class="icon close" aria-hidden="true"><use href="#close"/></svg></button></div>
