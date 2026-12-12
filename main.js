@@ -150,7 +150,7 @@ async function prepare(){
       const {makeLite}=await import('./lite.js?v=studio-light-1');
       stage=makeLite(first);still=true
     }else{
-      const {makeStage}=await import('./watch.js?v=soft-shadow-3');
+      const {makeStage}=await import('./watch.js?v=optical-shading-4');
       stage=await makeStage(canvas,first,gl);
       if(/SwiftShader|llvmpipe|Software Rasterizer|Softpipe/i.test(renderer))still=true
     }
