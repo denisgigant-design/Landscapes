@@ -53,20 +53,20 @@ function lighting(id){
 }
 // Prefiltered HDR studio: bright reflection cards, soft overhead light and dark negative fill.
 function studioEnvironment(renderer){
-  const room=new T.Scene();room.background=new T.Color().setRGB(.055,.058,.065);
+  const room=new T.Scene();room.background=new T.Color().setRGB(.075,.078,.084);
   const card=(x,y,z,w,h,power,tint)=>{
     const m=new T.MeshBasicMaterial({color:new T.Color(tint).multiplyScalar(power),side:T.DoubleSide});
     const p=new T.Mesh(new T.PlaneGeometry(w,h),m);
     p.position.set(x,y,z);p.lookAt(0,0,0);room.add(p);
   };
-  card(-4,3,5,2.1,7.2,3.8,0xfff5e9);
-  card(4,1.8,3.8,1.15,5.9,2.45,0xf2f6ff);
-  card(-3,.5,-5,.75,6.8,3.4,0xfff5e7);
-  card(1,5,0,5.5,2.8,1.85,0xffffff);
+  card(-4,3,5,3.8,7.8,2.35,0xfff5e9);
+  card(4,1.8,3.8,2.5,6.4,1.45,0xf2f6ff);
+  card(-3,.5,-5,1.7,6.8,1.8,0xfff5e7);
+  card(1,5,0,6.5,4.2,1.35,0xffffff);
   card(0,-5,1,7,5,.26,0xc0c7d0);
   card(2,-.4,-5,3.4,4.5,.75,0xe3e9ef);
   const generator=new T.PMREMGenerator(renderer);
-  const target=generator.fromScene(room,0,.1,30);
+  const target=generator.fromScene(room,.09,.1,30);
   room.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});
   generator.dispose();return target;
 }
@@ -92,12 +92,12 @@ function metal(color,roughness=.21,metalness=1,brushed=false){
   const conductor=metalness>=.7;
   const mat=new T.MeshPhysicalMaterial({
     color,metalness:conductor?Math.max(.91,metalness):metalness*.3,
-    roughness:brushed?Math.max(.32,roughness):Math.max(.14,roughness),
-    envMapIntensity:conductor?1.12:.9,
-    clearcoat:conductor?0:.32,clearcoatRoughness:.22,
+    roughness:brushed?Math.max(.38,roughness+.035):Math.max(.24,roughness+.055),
+    envMapIntensity:conductor?.93:.76,
+    clearcoat:conductor?0:.23,clearcoatRoughness:.34,
     ...(brushed?{roughnessMap:grainTexture()}:{}),
   });
-  if(brushed&&'anisotropy' in mat){mat.anisotropy=.53;mat.anisotropyRotation=PI/2;}
+  if(brushed&&'anisotropy' in mat){mat.anisotropy=.39;mat.anisotropyRotation=PI/2;}
   return mat;
 }
 function ring(p,m,r,w,z,t=96){
@@ -112,12 +112,12 @@ function lathe(p,m,points,n=128){
   return mesh(p,geom,m);
 }
 function box(p,m,w,h,d,x,y,z,b=.012){
-  const geo=b?new RoundedBoxGeometry(w,h,d,1,b):new T.BoxGeometry(w,h,d);
+  const geo=b?new RoundedBoxGeometry(w,h,d,b>=.015?2:1,Math.min(b*1.12,w*.48,h*.48,d*.48)):new T.BoxGeometry(w,h,d);
   return mesh(p,geo,m,x,y,z)
 }
 function prism(p,m,xy,z,d,b=.006){
   let s=new T.Shape();xy.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();
-  const g=new T.ExtrudeGeometry(s,{depth:d,bevelSegments:2,bevelSize:b,bevelThickness:b,bevelEnabled:b>0});
+  const g=new T.ExtrudeGeometry(s,{depth:d,bevelSegments:3,bevelSize:b,bevelThickness:b,bevelEnabled:b>0});
   return mesh(p,g,m,0,0,z)
 }
 // Bake repeated mechanical details once. One draw call per finish in each moving assembly.
@@ -287,7 +287,7 @@ function build(id,atlas){
         // Low head-on reflection, stronger edge reflection, with a subtle sapphire coating.
         float fresnel=.012+.48*pow(1.-facing,5.);
         float lip=smoothstep(.91,1.,length(plane));
-        vec3 card=softboxes(r,.097);
+        vec3 card=softboxes(r,.19)*.62;
         vec3 reflected=card+vec3(.08,.095,.12);
         reflected*=mix(vec3(.91,.97,1.07),vec3(1.),facing);
         float alpha=clamp(fresnel*(.32+.52*min(1.4,dot(reflected,vec3(.2126,.7152,.0722))))+.026*lip,0.,.43);
@@ -306,13 +306,14 @@ function build(id,atlas){
   const dialMap=texture(artwork);dialMap.anisotropy=8;
   const paint=new T.MeshPhysicalMaterial({
     map:dialMap,color:0xffffff,
-    metalness:[.08,.015,.025][id],roughness:[.32,.42,.25][id],
-    clearcoat:[.30,.23,.55][id],clearcoatRoughness:[.32,.33,.23][id],
-    envMapIntensity:[.65,.53,.62][id],bumpMap:dialMap,bumpScale:[.008,.003,.004][id],
+    metalness:[.08,.015,.025][id],roughness:[.40,.46,.34][id],
+    clearcoat:[.22,.19,.38][id],clearcoatRoughness:[.41,.42,.35][id],
+    envMapIntensity:[.65,.53,.62][id],bumpMap:dialMap,bumpScale:[.004,.002,.0025][id],
   });
   if(id===0&&'iridescence' in paint){paint.iridescence=.23;paint.iridescenceIOR=1.45;paint.iridescenceThicknessRange=[180,350];}
   mesh(face,new T.CircleGeometry(.854,160),paint,0,0,.12);
-  ring(face,high,.838,.008,.136);
+  ring(face,dark,.846,.012,.123);
+  ring(face,high,.838,.006,.136);
   for(let j=0;j<12;j++){
     const hour=group(face);hour.rotation.z=-j*TAU/12;
     const wide=j%3===0, l=wide?.159:.117,y=.76-l/2;
@@ -414,13 +415,22 @@ function build(id,atlas){
 export async function makeStage(el,first,context){
   const atlas=new Image();atlas.src=new URL('./assets/enamel.jpg',import.meta.url);await atlas.decode();
   const renderer=new T.WebGLRenderer({canvas:el,context,alpha:true,antialias:true,powerPreference:'high-performance'});
-  renderer.setClearColor(0,0);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
+  renderer.setClearColor(0,0);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.98;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,1,15000);
   camera.position.z=6000;
   const studio=studioEnvironment(renderer);scene.environment=studio.texture;
-  const fill=new T.HemisphereLight(0xfffaf2,0x414754,.43);scene.add(fill);
-  const key=new T.DirectionalLight(0xfff3e7,1.65);key.position.set(-3,4,5);scene.add(key);
-  const bounce=new T.DirectionalLight(0xe5edff,.52);bounce.position.set(4,1,3);scene.add(bounce);
+  const fill=new T.HemisphereLight(0xfffaf2,0x414754,.32);scene.add(fill);
+  const key=new T.DirectionalLight(0xfff3e7,1.18);key.castShadow=true;
+  const shadowSize=matchMedia('(pointer:coarse)').matches?1024:2048;
+  key.shadow.mapSize.set(shadowSize,shadowSize);
+  key.shadow.bias=-.00015;key.shadow.radius=3.0;
+  scene.add(key,key.target);
+  const bounce=new T.DirectionalLight(0xe5edff,.33);bounce.position.set(4,1,3);scene.add(bounce);
+  // Invisible receiver: the actual bracelet/case silhouette casts onto the video set.
+  // Slightly inclined to match the photographed tabletop and the orthographic camera.
+  const floor=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShadowMaterial({color:0x17151b,opacity:.43,depthWrite:false}));
+  floor.rotation.x=-PI/2+.31;floor.receiveShadow=true;floor.renderOrder=-2;scene.add(floor);
   renderer.debug.checkShaderErrors=true;
   let model,w=1,h=1,theme=first;
   function choose(id){
@@ -430,7 +440,9 @@ export async function makeStage(el,first,context){
       model.root.traverse(o=>{if(o.isMesh){o.geometry.dispose();materials.add(o.material)}});
       for(const m of materials){m.uniforms?.dial?.value?.dispose();m.map?.dispose();m.dispose()}
     }
-    theme=id;lighting(id);model=build(id,atlas);scene.add(model.root)
+    theme=id;lighting(id);model=build(id,atlas);
+    model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true;}});
+    scene.add(model.root)
   }
   choose(first);
   function resize(){
@@ -440,13 +452,24 @@ export async function makeStage(el,first,context){
     camera.top=h/2;camera.bottom=-h/2;camera.left=-w/2;camera.right=w/2;camera.updateProjectionMatrix()
   }
   resize();
-  return {resize,choose,frame({t,spread,yaw,pitch,roll,span,x,y,portrait,selected}){
+  return {resize,choose,realShadows:true,frame({t,spread,yaw,pitch,roll,span,x,y,portrait,selected,groundY,shadowStrength=1}){
     const root=model.root;root.rotation.set(pitch,yaw,roll,'YXZ');
     const scale=span/3.72;
     root.scale.setScalar(scale);
     // Keep the face visually centered while the bracelet swings behind it.
     root.position.set(x-scale*.96*sin(yaw)*(1-spread),y+scale*.96*sin(pitch)*(1-spread),0);
     model.update(t,spread,portrait,selected);
+    // Keep shadow frustum tight to the model for fine hand/marker and link self-shadowing.
+    const extent=scale*(spread>.05?4.7:2.8);
+    key.position.set(root.position.x-3.5*scale,root.position.y+5*scale,5.5*scale);
+    key.target.position.copy(root.position);
+    const sc=key.shadow.camera;sc.left=sc.bottom=-extent;sc.right=sc.top=extent;
+    sc.near=Math.max(.1,scale*.25);sc.far=scale*17;sc.updateProjectionMatrix();
+    key.shadow.normalBias=scale*.004;
+    floor.visible=spread<.28&&Number.isFinite(groundY);
+    floor.position.set(x,groundY-.025*scale,-.25*scale);
+    floor.scale.set(10*scale,10*scale,1);
+    floor.material.opacity=.46*shadowStrength*Math.max(0,1-spread/.28);
     lightYaw.value=.14+theme*.035;open.value=spread;
     renderer.render(scene,camera)
   },thumbnail(id){return canvasFace(id,atlas).canvas}}
