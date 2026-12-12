@@ -1,21 +1,17 @@
 <!doctype html>
-<html lang="en" data-scene="eden">
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f5d6cb">
-  <title>Kairos — Eden</title>
-  <meta name="description" content="Three mechanical timepieces in three gardens. Turn the watches, look through the sapphire, and separate the movement layer by layer.">
+  <meta name="theme-color" content="#111721">
+  <title>Kairos — The Sacred Hours</title>
+  <meta name="description" content="Discover Eden, Vesper and Sanctus. Explore three automatic watches, see each movement in 3D and compare the collection.">
   <link rel="icon" href="seal.svg">
-  <link rel="preload" href="assets/enamel.jpg" as="image">
   <link rel="preload" href="assets/cormorant-garamond.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="style.css">
-  <link rel="modulepreload" href="watch.js">
-  <link rel="modulepreload" href="vendor/three.module.min.js">
-  <script>const sceneHash=location.hash.slice(1).toLowerCase();if(['eden','vesper','sanctus'].includes(sceneHash))document.documentElement.dataset.scene=sceneHash</script>
 </head>
 <body>
-  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+<svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <symbol id="seal" viewBox="0 0 56 60">
         <g fill="currentColor" stroke="none">
@@ -35,69 +31,199 @@
       <symbol id="drag" viewBox="0 0 34 22"><path d="m6 6-5 5 5 5m22-10 5 5-5 5M1 11h9m14 0h9"/><rect x="13" y="3" rx="4" width="8" height="16"/></symbol>
       <symbol id="pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="2.4"/></symbol>
       <symbol id="play" viewBox="0 0 24 24"><path d="m7 5 12 7-12 7Z" fill="currentColor"/></symbol>
-    </defs>
-  </svg>
-  <main id="stage">
-    <div class="landscape" aria-hidden="true">
-      <div class="plate" data-name="eden"><video playsinline muted loop preload="none"></video></div>
-      <div class="plate" data-name="vesper"><video playsinline muted loop preload="none"></video></div>
-      <div class="plate" data-name="sanctus"><video playsinline muted loop preload="none"></video></div>
+    
+  <symbol id="bag" viewBox="0 0 24 24"><path d="M4.6 7.5h14.8l1 13H3.6l1-13Z"/><path d="M8.2 9V6a3.8 3.8 0 0 1 7.6 0v3"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+  <symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+  <symbol id="mouse" viewBox="0 0 24 32"><rect x="4" y="2" width="16" height="28" rx="8"/><path d="M12 9v5"/></symbol>
+  <symbol id="tick" viewBox="0 0 24 24"><path d="m3 13 6 6L21 5"/></symbol>
+  </defs></svg>
+<header id="top">
+  <div class="left-nav"><button aria-controls="menu" id="toggle" aria-label="Menu" aria-expanded="false"><i></i><span>Menu</span></button><a href="#compare">Timepieces</a></div>
+  <a class="brand" href="#home" aria-label="Kairos home"><svg class="icon seal" aria-hidden="true"><use href="#seal"/></svg>KAIROS</a>
+  <div class="right-nav"><button id="audio" aria-label="Play sound" aria-pressed="false"><i></i><i></i><i></i><i></i><i></i></button><button id="bagBtn" aria-controls="basket" aria-label="Open basket"><svg class="icon bag" aria-hidden="true"><use href="#bag"/></svg><span>Basket</span><b>0</b></button></div>
+  <div class="progress"></div>
+</header>
+<main>
+<section class="intro" id="home">
+  <div class="scenery">
+    <div class="poster">
+      <picture><source media="(max-aspect-ratio: 4/5)" srcset="assets/portrait.webp"><img src="assets/cover.webp" alt="Eden, Vesper and Sanctus on dark marble by a mountain lake" fetchpriority="high"></picture>
+      <a href="#eden" class="pin pin-0" aria-label="Discover Eden"><span class="pin-point"><svg class="icon plus" aria-hidden="true"><use href="#plus"/></svg></span><span class="pin-name">Eden</span></a><a href="#vesper" class="pin pin-1" aria-label="Discover Vesper"><span class="pin-point"><svg class="icon plus" aria-hidden="true"><use href="#plus"/></svg></span><span class="pin-name">Vesper</span></a><a href="#sanctus" class="pin pin-2" aria-label="Discover Sanctus"><span class="pin-point"><svg class="icon plus" aria-hidden="true"><use href="#plus"/></svg></span><span class="pin-name">Sanctus</span></a>
     </div>
-    <div class="wash"></div><div class="shade"></div>
-    <div id="shadow"></div>
-    <div id="fallback" hidden><div class="band"></div><div class="casing"><i></i></div></div>
-    <canvas id="model" aria-label="Interactive Kairos watch. Drag to turn it, tap to spin, or press Enter." tabindex="0" role="button"></canvas>
-    <div id="foreground" aria-hidden="true"></div>
-    <header>
-      <a class="brand" href="#eden" aria-label="Kairos home"><svg><use href="#seal"/></svg><span>KAIROS</span></a>
-      <div class="actions">
-        <button id="audio" class="pill glass" aria-label="Play garden sound" aria-pressed="false">
-          <span class="wave"><i></i><i></i><i></i><i></i><i></i></span><span class="label">Sound off</span>
-        </button>
-        <button id="menu" class="round glass" aria-label="Open collection" aria-controls="collection" aria-expanded="false"><span></span><span></span></button>
+    <div class="veil"></div>
+    <div class="headline"><p class="eyebrow">The Kairos Collection</p><h1>The Sacred Hours</h1>
+      <a href="#eden" class="discover"><svg class="icon mouse" aria-hidden="true"><use href="#mouse"/></svg>Scroll to discover</a>
+    </div>
+  </div>
+</section>
+<section class="chapter eden" id="eden" data-model="0" aria-labelledby="name-0">
+  <div class="pinned">
+    <div class="film"><video muted playsinline preload="none" poster="assets/eden.jpg" data-src="assets/eden.mp4" aria-hidden="true"></video></div>
+    <div class="tint"></div>
+    <div class="mount"><div class="contact"></div></div>
+    <div class="present">
+      <div class="caption">
+        <p class="eyebrow"><i></i>Genesis 2:8</p>
+        <h2 id="name-0">Eden</h2>
+        <p class="materials">Rose gold & mother-of-pearl</p>
+        <div class="price">€4,850</div>
+        <div class="actions"><button class="buy" data-add="0"><svg class="icon bag" aria-hidden="true"><use href="#bag"/></svg>Add to basket</button><a class="under" href="#eden-details">Details</a></div>
       </div>
-    </header>
-    <section class="intro" aria-live="polite">
-      <div class="verse"><span class="flourish"></span><span id="verse">Genesis 2:8</span></div>
-      <h1 id="name">Eden</h1>
-      <p id="material">Rose gold &amp; mother-of-pearl</p>
-    </section>
-    <button id="unfold" class="glass pill" aria-pressed="false"><svg><use href="#layers"/></svg><span>Exploded view</span></button>
-    <div class="tools" aria-label="Watch controls">
-      <button id="turn" aria-label="Spin watch 360 degrees"><span class="round glass"><svg><use href="#spin"/></svg></span><span>360° Spin</span></button>
-      <button id="zoom" aria-label="Inspect watch up close" aria-pressed="false"><span class="round glass"><svg><use href="#lens"/></svg></span><span>Zoom</span></button>
-      <button id="details" aria-controls="story" aria-expanded="false"><span class="round glass"><svg><use href="#info"/></svg></span><span>Details</span></button>
+      <div class="controls">
+        <button data-spin aria-label="Spin Eden 360 degrees"><span class="circle"><svg class="icon spin" aria-hidden="true"><use href="#spin"/></svg></span><span>360° spin</span></button>
+        <button data-zoom aria-pressed="false"><span class="circle"><svg class="icon lens" aria-hidden="true"><use href="#lens"/></svg></span><span>Zoom</span></button>
+        <button data-open><span class="circle"><svg class="icon layers" aria-hidden="true"><use href="#layers"/></svg></span><span>Explode</span></button>
+      </div>
+      <p class="hint"><svg class="icon drag" aria-hidden="true"><use href="#drag"/></svg>Drag to rotate</p>
     </div>
-    <aside id="story" aria-labelledby="story-title" inert>
-      <div class="verse"><span class="flourish"></span><span id="ref"></span></div>
-      <h2 id="story-title"></h2><p id="description"></p><dl id="specs"></dl>
-    </aside>
-    <section id="assembly" aria-label="Watch layers" inert>
-      <div class="verse"><span class="flourish"></span><span>The movement</span></div>
-      <h2 id="part-title">Inside Eden</h2>
-      <p id="part-text"></p>
-      <div id="parts"></div>
-    </section>
-    <button id="back" class="round glass" aria-label="Return to the watch"><svg><use href="#close"/></svg></button>
-    <footer>
-      <button id="motion" aria-label="Pause scene"><span class="round glass"><svg><use href="#pause"/></svg></span><span>Pause scene</span></button>
-      <nav id="switcher" aria-label="Choose a timepiece">
-        <a href="#eden" data-to="0"><span class="dial"></span><span>Eden</span></a>
-        <a href="#vesper" data-to="1"><span class="dial"></span><span>Vesper</span></a>
-        <a href="#sanctus" data-to="2"><span class="dial"></span><span>Sanctus</span></a>
-      </nav>
-      <span class="hint"><svg><use href="#drag"/></svg>Drag to rotate</span>
-    </footer>
-    <section id="collection" aria-label="The collection" role="dialog" aria-modal="true" inert>
-      <div class="verse"><span class="flourish"></span>The collection</div>
-      <nav>
-        <a href="#eden" data-to="0"><span class="dial"></span><span>Eden</span><em>Garden of dawn</em></a>
-        <a href="#vesper" data-to="1"><span class="dial"></span><span>Vesper</span><em>Moonlit waters</em></a>
-        <a href="#sanctus" data-to="2"><span class="dial"></span><span>Sanctus</span><em>The last light</em></a>
-      </nav>
-    </section>
-    <div class="loading" role="status"><svg><use href="#seal"/></svg></div>
-  </main>
-  <script type="module" src="main.js"></script>
-</body>
-</html>
+    <div class="inside" inert>
+      <div class="layer-copy"><p class="eyebrow">K–01 automatic</p><h3>Inside Eden</h3><p class="explain">Select a component to explore the movement.</p></div>
+      <div class="components"><button data-part="0" aria-pressed="false">Crystal</button><button data-part="1" aria-pressed="false">Hands</button><button data-part="2" aria-pressed="false">Dial</button><button data-part="3" aria-pressed="false">Calibre</button><button data-part="4" aria-pressed="false">Case</button><button data-part="5" aria-pressed="false">Caseback</button></div>
+      <button data-reset class="glass"><svg class="icon layers" aria-hidden="true"><use href="#layers"/></svg>Reassemble</button>
+    </div>
+    <div class="meter" aria-hidden="true"><i></i></div>
+    <button class="motion circle" aria-label="Pause film"><svg class="icon pause" aria-hidden="true"><use href="#pause"/></svg></button>
+  </div>
+</section>
+<section class="editorial eden" id="eden-details" data-index="0" aria-labelledby="title-0">
+  <figure>
+    <div class="gallery">
+      <button data-photo="0" aria-label="Enlarge Eden worn with an ivory silk cuff" ><img alt="Eden worn with an ivory silk cuff" loading="lazy" decoding="async" src="assets/story0.webp"></button><button data-photo="1" aria-label="Enlarge The fluted rose-gold bezel among lotus petals" inert><img alt="The fluted rose-gold bezel among lotus petals" loading="lazy" decoding="async" src="assets/alt0.webp"></button>
+    </div>
+    <div class="photos"><button data-pick="0" aria-label="First photograph" aria-pressed="true"></button><button data-pick="1" aria-label="Second photograph" aria-pressed="false"></button></div>
+    <button class="circle expand" aria-label="Enlarge photograph"><svg class="icon full" aria-hidden="true"><use href="#full"/></svg></button>
+  </figure>
+  <div class="prose reveal">
+    <p class="eyebrow"><i></i>Eden &nbsp; / &nbsp; The first light</p>
+    <h3 id="title-0">A branch in bloom</h3>
+    <p>A single cherry branch climbs the left side of Eden’s dial. As the wrist turns, the pink mother-of-pearl shifts from cream to blush beneath its rose-gold blossoms.</p>
+    <p>At twelve, a small cross sits just inside the minute track. The garden in Genesis inspired the flowering branch below it.</p>
+    <details><summary>Watch specifications <svg class="icon plus" aria-hidden="true"><use href="#plus"/></svg></summary><dl><div><dt>Case</dt><dd>38 mm rose gold</dd></div><div><dt>Dial</dt><dd>Pink mother-of-pearl</dd></div><div><dt>Bracelet</dt><dd>Five-link rose gold</dd></div><div><dt>Movement</dt><dd>K–01 automatic</dd></div></dl></details>
+    <div class="purchase"><button class="buy" data-add="0"><svg class="icon bag" aria-hidden="true"><use href="#bag"/></svg>Add to basket</button><span>€4,850</span></div>
+  </div>
+</section><section class="chapter vesper" id="vesper" data-model="1" aria-labelledby="name-1">
+  <div class="pinned">
+    <div class="film"><video muted playsinline preload="none" poster="assets/vesper.jpg" data-src="assets/vesper.mp4" aria-hidden="true"></video></div>
+    <div class="tint"></div>
+    <div class="mount"><div class="contact"></div></div>
+    <div class="present">
+      <div class="caption">
+        <p class="eyebrow"><i></i>Psalm 8:3</p>
+        <h2 id="name-1">Vesper</h2>
+        <p class="materials">Platinum & lapis lazuli</p>
+        <div class="price">€6,250</div>
+        <div class="actions"><button class="buy" data-add="1"><svg class="icon bag" aria-hidden="true"><use href="#bag"/></svg>Add to basket</button><a class="under" href="#vesper-details">Details</a></div>
+      </div>
+      <div class="controls">
+        <button data-spin aria-label="Spin Vesper 360 degrees"><span class="circle"><svg class="icon spin" aria-hidden="true"><use href="#spin"/></svg></span><span>360° spin</span></button>
+        <button data-zoom aria-pressed="false"><span class="circle"><svg class="icon lens" aria-hidden="true"><use href="#lens"/></svg></span><span>Zoom</span></button>
+        <button data-open><span class="circle"><svg class="icon layers" aria-hidden="true"><use href="#layers"/></svg></span><span>Explode</span></button>
+      </div>
+      <p class="hint"><svg class="icon drag" aria-hidden="true"><use href="#drag"/></svg>Drag to rotate</p>
+    </div>
+    <div class="inside" inert>
+      <div class="layer-copy"><p class="eyebrow">K–02 automatic</p><h3>Inside Vesper</h3><p class="explain">Select a component to explore the movement.</p></div>
+      <div class="components"><button data-part="0" aria-pressed="false">Crystal</button><button data-part="1" aria-pressed="false">Hands</button><button data-part="2" aria-pressed="false">Dial</button><button data-part="3" aria-pressed="false">Calibre</button><button data-part="4" aria-pressed="false">Case</button><button data-part="5" aria-pressed="false">Caseback</button></div>
+      <button data-reset class="glass"><svg class="icon layers" aria-hidden="true"><use href="#layers"/></svg>Reassemble</button>
+    </div>
+    <div class="meter" aria-hidden="true"><i></i></div>
+    <button class="motion circle" aria-label="Pause film"><svg class="icon pause" aria-hidden="true"><use href="#pause"/></svg></button>
+  </div>
+</section>
+<section class="editorial vesper" id="vesper-details" data-index="1" aria-labelledby="title-1">
+  <figure>
+    <div class="gallery">
+      <button data-photo="0" aria-label="Enlarge The crescent and silver peaks on Vesper’s dial" ><img alt="The crescent and silver peaks on Vesper’s dial" loading="lazy" decoding="async" src="assets/story1.webp"></button><button data-photo="1" aria-label="Enlarge Vesper on the wrist at blue hour" inert><img alt="Vesper on the wrist at blue hour" loading="lazy" decoding="async" src="assets/alt1.webp"></button>
+    </div>
+    <div class="photos"><button data-pick="0" aria-label="First photograph" aria-pressed="true"></button><button data-pick="1" aria-label="Second photograph" aria-pressed="false"></button></div>
+    <button class="circle expand" aria-label="Enlarge photograph"><svg class="icon full" aria-hidden="true"><use href="#full"/></svg></button>
+  </figure>
+  <div class="prose reveal">
+    <p class="eyebrow"><i></i>Vesper &nbsp; / &nbsp; Evening prayer</p>
+    <h3 id="title-1">A moon over silver</h3>
+    <p>Silver peaks trace the lower edge of a deep blue dial. Above them, a crescent catches the light beside a scattering of fine stars.</p>
+    <p>Vesper takes its name from evening prayer. The moon and stars recall Psalm 8, while a polished cross marks the highest point of the dial.</p>
+    <details><summary>Watch specifications <svg class="icon plus" aria-hidden="true"><use href="#plus"/></svg></summary><dl><div><dt>Case</dt><dd>40 mm platinum</dd></div><div><dt>Dial</dt><dd>Lapis lazuli</dd></div><div><dt>Bracelet</dt><dd>Platinum & blue ceramic</dd></div><div><dt>Movement</dt><dd>K–02 automatic</dd></div></dl></details>
+    <div class="purchase"><button class="buy" data-add="1"><svg class="icon bag" aria-hidden="true"><use href="#bag"/></svg>Add to basket</button><span>€6,250</span></div>
+  </div>
+</section><section class="chapter sanctus" id="sanctus" data-model="2" aria-labelledby="name-2">
+  <div class="pinned">
+    <div class="film"><video muted playsinline preload="none" poster="assets/sanctus.jpg" data-src="assets/sanctus.mp4" aria-hidden="true"></video></div>
+    <div class="tint"></div>
+    <div class="mount"><div class="contact"></div></div>
+    <div class="present">
+      <div class="caption">
+        <p class="eyebrow"><i></i>John 8:12</p>
+        <h2 id="name-2">Sanctus</h2>
+        <p class="materials">Yellow gold & black onyx</p>
+        <div class="price">€5,600</div>
+        <div class="actions"><button class="buy" data-add="2"><svg class="icon bag" aria-hidden="true"><use href="#bag"/></svg>Add to basket</button><a class="under" href="#sanctus-details">Details</a></div>
+      </div>
+      <div class="controls">
+        <button data-spin aria-label="Spin Sanctus 360 degrees"><span class="circle"><svg class="icon spin" aria-hidden="true"><use href="#spin"/></svg></span><span>360° spin</span></button>
+        <button data-zoom aria-pressed="false"><span class="circle"><svg class="icon lens" aria-hidden="true"><use href="#lens"/></svg></span><span>Zoom</span></button>
+        <button data-open><span class="circle"><svg class="icon layers" aria-hidden="true"><use href="#layers"/></svg></span><span>Explode</span></button>
+      </div>
+      <p class="hint"><svg class="icon drag" aria-hidden="true"><use href="#drag"/></svg>Drag to rotate</p>
+    </div>
+    <div class="inside" inert>
+      <div class="layer-copy"><p class="eyebrow">K–03 automatic</p><h3>Inside Sanctus</h3><p class="explain">Select a component to explore the movement.</p></div>
+      <div class="components"><button data-part="0" aria-pressed="false">Crystal</button><button data-part="1" aria-pressed="false">Hands</button><button data-part="2" aria-pressed="false">Dial</button><button data-part="3" aria-pressed="false">Calibre</button><button data-part="4" aria-pressed="false">Case</button><button data-part="5" aria-pressed="false">Caseback</button></div>
+      <button data-reset class="glass"><svg class="icon layers" aria-hidden="true"><use href="#layers"/></svg>Reassemble</button>
+    </div>
+    <div class="meter" aria-hidden="true"><i></i></div>
+    <button class="motion circle" aria-label="Pause film"><svg class="icon pause" aria-hidden="true"><use href="#pause"/></svg></button>
+  </div>
+</section>
+<section class="editorial sanctus" id="sanctus-details" data-index="2" aria-labelledby="title-2">
+  <figure>
+    <div class="gallery">
+      <button data-photo="0" aria-label="Enlarge Sanctus worn with a black tailored cuff" ><img alt="Sanctus worn with a black tailored cuff" loading="lazy" decoding="async" src="assets/story2.webp"></button><button data-photo="1" aria-label="Enlarge The black ceramic bracelet on dark marble" inert><img alt="The black ceramic bracelet on dark marble" loading="lazy" decoding="async" src="assets/alt2.webp"></button>
+    </div>
+    <div class="photos"><button data-pick="0" aria-label="First photograph" aria-pressed="true"></button><button data-pick="1" aria-label="Second photograph" aria-pressed="false"></button></div>
+    <button class="circle expand" aria-label="Enlarge photograph"><svg class="icon full" aria-hidden="true"><use href="#full"/></svg></button>
+  </figure>
+  <div class="prose reveal">
+    <p class="eyebrow"><i></i>Sanctus &nbsp; / &nbsp; The golden hour</p>
+    <h3 id="title-2">Olive leaves in gold</h3>
+    <p>Two olive branches rise from six o’clock, their leaves picked out in yellow gold against black onyx. Twelve edges around the case reflect the last light of day.</p>
+    <p>A fine cross settles above the hands. The contrast of polished gold and dark stone draws on the image of light in John’s Gospel.</p>
+    <details><summary>Watch specifications <svg class="icon plus" aria-hidden="true"><use href="#plus"/></svg></summary><dl><div><dt>Case</dt><dd>42 mm yellow gold</dd></div><div><dt>Dial</dt><dd>Black onyx</dd></div><div><dt>Bracelet</dt><dd>Black ceramic & gold</dd></div><div><dt>Movement</dt><dd>K–03 automatic</dd></div></dl></details>
+    <div class="purchase"><button class="buy" data-add="2"><svg class="icon bag" aria-hidden="true"><use href="#bag"/></svg>Add to basket</button><span>€5,600</span></div>
+  </div>
+</section>
+<section class="craft" id="movement">
+  <img loading="lazy" src="assets/craft.webp" alt="The gears and jewels of an automatic watch viewed through its caseback">
+  <div class="reveal">
+    <p class="eyebrow"><i></i>The movement</p>
+    <h2>Wound by you</h2>
+    <p>Every turn of your wrist moves the rotor. That motion winds the mainspring, storing the energy that drives the gears and hands.</p>
+    <button data-mechanism class="glass"><svg class="icon layers" aria-hidden="true"><use href="#layers"/></svg>Explore in 3D</button>
+  </div>
+</section>
+<section class="compare" id="compare">
+  <div class="reveal"><p class="eyebrow">The collection</p><h2>Find your timepiece</h2></div>
+  <div class="lineup"><article><a href="#eden"><img loading="lazy" src="assets/alt0.webp" alt="Rose gold & mother-of-pearl"><h3>Eden</h3></a><p>38 mm rose gold<br>Pink mother-of-pearl</p><strong>€4,850</strong><button class="buy" data-add="0"><svg class="icon bag" aria-hidden="true"><use href="#bag"/></svg>Add to basket</button></article><article><a href="#vesper"><img loading="lazy" src="assets/story1.webp" alt="Platinum & lapis lazuli"><h3>Vesper</h3></a><p>40 mm platinum<br>Lapis lazuli</p><strong>€6,250</strong><button class="buy" data-add="1"><svg class="icon bag" aria-hidden="true"><use href="#bag"/></svg>Add to basket</button></article><article><a href="#sanctus"><img loading="lazy" src="assets/alt2.webp" alt="Yellow gold & black onyx"><h3>Sanctus</h3></a><p>42 mm yellow gold<br>Black onyx</p><strong>€5,600</strong><button class="buy" data-add="2"><svg class="icon bag" aria-hidden="true"><use href="#bag"/></svg>Add to basket</button></article></div>
+</section>
+<footer id="story">
+  <div class="manifesto reveal"><svg class="icon seal" aria-hidden="true"><use href="#seal"/></svg><p class="eyebrow">Our story</p>
+    <h2>A time for everything</h2>
+    <p>Kairos is a Greek word for the right moment. In this collection, a garden in bloom, a crescent moon and a pair of olive branches mark three moments of reflection. Look to twelve on each dial and you’ll find the same small cross.</p>
+  </div>
+  <div class="footline"><a class="brand" href="#home" aria-label="Kairos home"><svg class="icon seal" aria-hidden="true"><use href="#seal"/></svg>KAIROS</a><nav><a href="#home">Back to top</a><a href="#compare">Timepieces</a><a href="#movement">Movement</a></nav><small>Concept store · EUR</small></div>
+</footer>
+</main>
+<dialog id="menu" aria-label="Navigation">
+  <div class="drawer-head">Menu <button class="circle x" data-close aria-label="Close"><svg class="icon close" aria-hidden="true"><use href="#close"/></svg></button></div>
+  <nav><a href="#home">The Sacred Hours</a><a href="#eden"><span>Eden</span><img src="assets/story0.webp" loading="lazy" alt=""></a><a href="#vesper"><span>Vesper</span><img src="assets/story1.webp" loading="lazy" alt=""></a><a href="#sanctus"><span>Sanctus</span><img src="assets/story2.webp" loading="lazy" alt=""></a></nav>
+  <div class="subnav"><a href="#movement">The movement</a><a href="#compare">Compare watches</a><a href="#story">Our story</a></div>
+</dialog>
+<dialog id="basket" aria-labelledby="basket-title">
+  <div class="drawer-head"><span id="basket-title">Your basket</span><button class="circle x" data-close aria-label="Close"><svg class="icon close" aria-hidden="true"><use href="#close"/></svg></button></div>
+  <div id="contents" aria-live="polite"></div>
+</dialog>
+<dialog id="viewer" aria-label="Watch photography"><button class="circle x" data-close aria-label="Close"><svg class="icon close" aria-hidden="true"><use href="#close"/></svg></button><img alt=""><button class="glass" id="swap">Next photograph</button></dialog>
+<div id="workbench" hidden><div id="fallback" hidden></div><canvas id="model" tabindex="0" role="button" aria-label="Interactive watch"></canvas></div>
+<script type="module" src="main.js"></script>
+</body></html>
