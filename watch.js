@@ -54,8 +54,18 @@ function lighting(id){
 // Prefiltered HDR studio: bright reflection cards, soft overhead light and dark negative fill.
 function studioEnvironment(renderer){
   const room=new T.Scene();room.background=new T.Color().setRGB(.075,.078,.084);
+  // A soft diffusion fabric mask removes the hard rectangular edges of the reflection cards.
+  const diffuser=canvas(256),pixels=diffuser.createImageData(256,256);
+  for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+    const u=Math.abs((x+.5)/128-1),v=Math.abs((y+.5)/128-1);
+    const edge=Math.max(0,Math.min(1,(1-Math.max(u,v))/.30));
+    const a=edge*edge*(3-2*edge);
+    const i=4*(y*256+x);pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=255;pixels.data[i+3]=Math.round(255*a);
+  }
+  diffuser.putImageData(pixels,0,0);
+  const diffusion=new T.CanvasTexture(diffuser.canvas);diffusion.colorSpace=T.SRGBColorSpace;
   const card=(x,y,z,w,h,power,tint)=>{
-    const m=new T.MeshBasicMaterial({color:new T.Color(tint).multiplyScalar(power),side:T.DoubleSide});
+    const m=new T.MeshBasicMaterial({color:new T.Color(tint).multiplyScalar(power),map:diffusion,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false});
     const p=new T.Mesh(new T.PlaneGeometry(w,h),m);
     p.position.set(x,y,z);p.lookAt(0,0,0);room.add(p);
   };
@@ -68,9 +78,10 @@ function studioEnvironment(renderer){
   const generator=new T.PMREMGenerator(renderer);
   const target=generator.fromScene(room,.09,.1,30);
   room.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});
-  generator.dispose();return target;
+  generator.dispose();diffusion.dispose();return target;
 }
-let brushedMap;
+let brushedMap,polishMap;
+const microMaps=new Map();
 function grainTexture(){
   if(brushedMap)return brushedMap;
   const w=256,h=256,data=new Uint8Array(w*h*4);
@@ -88,6 +99,20 @@ function grainTexture(){
   map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;
   map.anisotropy=4;map.needsUpdate=true;brushedMap=map;return map;
 }
+// A separate roughness texture for polished metal: minute variation without dirt or fake scratches.
+function polishTexture(){
+  if(polishMap)return polishMap;
+  const ctx=canvas(256),im=ctx.createImageData(256,256);
+  let seed=91083;
+  for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const v=Math.round(235+12*Math.sin(x*.063+y*.041)+7*(seed/4294967296-.5));
+    const i=4*(y*256+x);im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;
+  }
+  ctx.putImageData(im,0,0);
+  polishMap=new T.CanvasTexture(ctx.canvas);polishMap.wrapS=polishMap.wrapT=T.RepeatWrapping;
+  polishMap.repeat.set(2,2);polishMap.anisotropy=4;return polishMap;
+}
 function metal(color,roughness=.21,metalness=1,brushed=false){
   const conductor=metalness>=.7;
   const mat=new T.MeshPhysicalMaterial({
@@ -95,7 +120,8 @@ function metal(color,roughness=.21,metalness=1,brushed=false){
     roughness:brushed?Math.max(.38,roughness+.035):Math.max(.24,roughness+.055),
     envMapIntensity:conductor?.93:.76,
     clearcoat:conductor?0:.23,clearcoatRoughness:.34,
-    ...(brushed?{roughnessMap:grainTexture()}:{}),
+    roughnessMap:brushed?grainTexture():polishTexture(),
+    ...(brushed?{bumpMap:grainTexture(),bumpScale:.00125}:{}),
   });
   if(brushed&&'anisotropy' in mat){mat.anisotropy=.39;mat.anisotropyRotation=PI/2;}
   return mat;
@@ -143,8 +169,8 @@ function batch(p){
   p.clear();
   for(const [m,gs] of batches){
     const g=new T.BufferGeometry();
-    for(const a of ['position','normal','uv']){
-      const n=a==='uv'?2:3;
+    for(const a of ['position','normal','uv',...(gs.every(g=>g.attributes.uv1)?['uv1','uv2']:[])]){
+      const n=a.startsWith('uv')?2:3;
       const data=new Float32Array(gs.reduce((size,geo)=>size+geo.attributes[a].array.length,0));
       let offset=0;
       for(const geo of gs){const arr=geo.attributes[a].array;data.set(arr,offset);offset+=arr.length}
@@ -186,6 +212,45 @@ function canvasFace(id,atlas){
 
   ctx.shadowBlur=0;ctx.shadowOffsetY=0;
   return ctx;
+}
+// Independent dial relief: artwork and printed typography must not become embossed height data.
+function dialMicro(id){
+  if(microMaps.has(id))return microMaps.get(id);
+  const size=512,ctx=canvas(size),im=ctx.createImageData(size,size);
+  let seed=477+id;
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const u=x/size,v=y/size,n=seed/4294967296-.5;
+    const wave=Math.sin(u*29+v*21+Math.sin(v*15)*2);
+    const vein=Math.sin(u*17-v*34+Math.sin(u*12)*2);
+    const height=id===0? .49+.035*wave+.022*n : id===1? .49+.035*vein+.055*n : .50+.012*wave+.014*n;
+    const rough=id===0? .86+.10*wave : id===1? .88+.075*vein+.05*n : .94+.035*wave;
+    const i=4*(y*size+x);
+    im.data[i]=Math.round(height*255);im.data[i+1]=Math.round(rough*255);im.data[i+2]=im.data[i];im.data[i+3]=255;
+  }
+  ctx.putImageData(im,0,0);
+  // Three.js roughness reads green; bump reads red.
+  const tex=new T.CanvasTexture(ctx.canvas);tex.anisotropy=4;
+  microMaps.set(id,tex);return tex;
+}
+function dialOcclusion(id){
+  const c=canvas(512);c.fillStyle='#fff';c.fillRect(0,0,512,512);
+  c.translate(256,256);const scale=256/.854;c.scale(scale,-scale);
+  const edge=c.createRadialGradient(0,0,.68,0,0,.855);
+  edge.addColorStop(0,'#fff');edge.addColorStop(.64,'#f8f8f8');edge.addColorStop(1,'#a5a5a5');
+  c.fillStyle=edge;c.fillRect(-.86,-.86,1.72,1.72);
+  for(let j=0;j<12;j++){
+    c.save();c.rotate(-j*TAU/12);
+    const wide=j%3===0,l=wide?.159:.117,y=.76-l/2,d=wide?.028:.019,foot=j===0?.68:y-l*.52;
+    c.filter='blur(3px)';c.fillStyle='rgba(0,0,0,.28)';
+    c.beginPath();c.moveTo(-d-.012,.79);c.lineTo(d+.012,.79);c.lineTo(0,foot-.018);c.closePath();c.fill();
+    c.restore();
+  }
+  c.save();c.filter='blur(3px)';c.fillStyle='rgba(0,0,0,.18)';
+  c.fillRect(-.025,.414,.05,.22);c.fillRect(-.074,.527,.148,.037);c.restore();
+  const hub=c.createRadialGradient(0,0,.025,0,0,.105);hub.addColorStop(0,'rgba(0,0,0,.37)');hub.addColorStop(1,'rgba(0,0,0,0)');
+  c.fillStyle=hub;c.fillRect(-.11,-.11,.22,.22);
+  return new T.CanvasTexture(c.canvas);
 }
 function caseStamp(id){
   const ctx=canvas(768);ctx.translate(384,384);ctx.textAlign='center';ctx.scale(-1,1);
@@ -304,14 +369,17 @@ function build(id,atlas){
   disc(face,dark,.857,.053,.092);
   // Three distinct stone finishes retain the original artwork and typography.
   const dialMap=texture(artwork);dialMap.anisotropy=8;
+  const micro=dialMicro(id),ao=dialOcclusion(id);
   const paint=new T.MeshPhysicalMaterial({
     map:dialMap,color:0xffffff,
     metalness:[.08,.015,.025][id],roughness:[.40,.46,.34][id],
     clearcoat:[.22,.19,.38][id],clearcoatRoughness:[.41,.42,.35][id],
-    envMapIntensity:[.65,.53,.62][id],bumpMap:dialMap,bumpScale:[.004,.002,.0025][id],
+    envMapIntensity:[.65,.53,.62][id],roughnessMap:micro,bumpMap:micro,bumpScale:[.008,.005,.003][id],aoMap:ao,aoMapIntensity:.85,
   });
   if(id===0&&'iridescence' in paint){paint.iridescence=.23;paint.iridescenceIOR=1.45;paint.iridescenceThicknessRange=[180,350];}
-  mesh(face,new T.CircleGeometry(.854,160),paint,0,0,.12);
+  const dialGeo=new T.CircleGeometry(.854,160);
+  dialGeo.setAttribute('uv1',dialGeo.attributes.uv.clone());dialGeo.setAttribute('uv2',dialGeo.attributes.uv.clone());
+  mesh(face,dialGeo,paint,0,0,.12);
   ring(face,dark,.846,.012,.123);
   ring(face,high,.838,.006,.136);
   for(let j=0;j<12;j++){
@@ -415,18 +483,18 @@ function build(id,atlas){
 export async function makeStage(el,first,context){
   const atlas=new Image();atlas.src=new URL('./assets/enamel.jpg',import.meta.url);await atlas.decode();
   const renderer=new T.WebGLRenderer({canvas:el,context,alpha:true,antialias:true,powerPreference:'high-performance'});
-  renderer.setClearColor(0,0);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.98;
+  renderer.setClearColor(0,0);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,1,15000);
   camera.position.z=6000;
   const studio=studioEnvironment(renderer);scene.environment=studio.texture;
-  const fill=new T.HemisphereLight(0xfffaf2,0x414754,.32);scene.add(fill);
+  const fill=new T.HemisphereLight(0xfffaf2,0x414754,.38);scene.add(fill);
   const key=new T.DirectionalLight(0xfff3e7,1.18);key.castShadow=true;
   const shadowSize=matchMedia('(pointer:coarse)').matches?1024:2048;
   key.shadow.mapSize.set(shadowSize,shadowSize);
-  key.shadow.bias=-.00015;key.shadow.radius=3.0;
+  key.shadow.bias=-.00008;key.shadow.radius=4.0;
   scene.add(key,key.target);
-  const bounce=new T.DirectionalLight(0xe5edff,.33);bounce.position.set(4,1,3);scene.add(bounce);
+  const bounce=new T.DirectionalLight(0xe5edff,.26);bounce.position.set(4,1,3);scene.add(bounce);
   // Invisible receiver: the actual bracelet/case silhouette casts onto the video set.
   // Slightly inclined to match the photographed tabletop and the orthographic camera.
   const floor=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShadowMaterial({color:0x17151b,opacity:.43,depthWrite:false}));
@@ -438,7 +506,7 @@ export async function makeStage(el,first,context){
       scene.remove(model.root);
       const materials=new Set();
       model.root.traverse(o=>{if(o.isMesh){o.geometry.dispose();materials.add(o.material)}});
-      for(const m of materials){m.uniforms?.dial?.value?.dispose();m.map?.dispose();m.dispose()}
+      for(const m of materials){m.uniforms?.dial?.value?.dispose();m.map?.dispose();m.aoMap?.dispose();m.dispose()}
     }
     theme=id;lighting(id);model=build(id,atlas);
     model.root.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true;}});
@@ -465,11 +533,11 @@ export async function makeStage(el,first,context){
     key.target.position.copy(root.position);
     const sc=key.shadow.camera;sc.left=sc.bottom=-extent;sc.right=sc.top=extent;
     sc.near=Math.max(.1,scale*.25);sc.far=scale*17;sc.updateProjectionMatrix();
-    key.shadow.normalBias=scale*.004;
+    key.shadow.normalBias=scale*.0018;
     floor.visible=spread<.28&&Number.isFinite(groundY);
     floor.position.set(x,groundY-.025*scale,-.25*scale);
     floor.scale.set(10*scale,10*scale,1);
-    floor.material.opacity=.46*shadowStrength*Math.max(0,1-spread/.28);
+    floor.material.opacity=.37*shadowStrength*Math.max(0,1-spread/.28);
     lightYaw.value=.14+theme*.035;open.value=spread;
     renderer.render(scene,camera)
   },thumbnail(id){return canvasFace(id,atlas).canvas}}
