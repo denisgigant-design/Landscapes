@@ -147,15 +147,15 @@ async function prepare(){
     const info=gl?.getExtension('WEBGL_debug_renderer_info');
     const renderer=info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):'';
     if(!gl||/SwiftShader|llvmpipe|Software Rasterizer|Softpipe/i.test(renderer)){
-      const {makeLite}=await import('./lite.js');
+      const {makeLite}=await import('./lite.js?v=studio-light-1');
       stage=makeLite(first);still=true
     }else{
-      const {makeStage}=await import('./watch.js');
+      const {makeStage}=await import('./watch.js?v=studio-light-1');
       stage=await makeStage(canvas,first,gl)
     }
   }catch(err){
     console.warn('Using CSS watch layers',err);
-    const {makeLite}=await import('./lite.js');
+    const {makeLite}=await import('./lite.js?v=studio-light-1');
     stage=makeLite(first)
   }
   rendered=first;resize=dirty=needsPaint=true

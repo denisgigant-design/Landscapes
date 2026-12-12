@@ -13,59 +13,76 @@ function attach(parent,obj,x=0,y=0,z=0){
 }
 function group(parent,...at){return attach(parent,new T.Group(),...at)}
 function mesh(p,geo,m,...at){return attach(p,new T.Mesh(geo,m),...at)}
-// An equirectangular reflection lookup uses the original garden and a pair of softboxes.
+// Neutral studio bounce over a muted garden reflection. Everything here is linear light.
+const finishLightingGLSL=`
+  const float INV_PI=.318309886;
+  vec3 gardenLight(sampler2D env,vec3 r,float heading,float blur){
+    float angle=atan(r.x,r.z)+heading;
+    float latitude=asin(clamp(r.y,-1.,1.));
+    return texture2D(env,vec2(fract(.5+angle*.15915494),clamp(.5+latitude*INV_PI,.02,.98)),blur).rgb;
+  }
+  float panel(vec3 r,vec3 forward,vec3 across,vec2 extent,float blur){
+    vec3 up=cross(forward,across);
+    float front=dot(r,forward);
+    if(front<=0.) return 0.;
+    vec2 uv=vec2(dot(r,across),dot(r,up))/front;
+    vec2 outside=abs(uv)-extent;
+    return exp(-dot(max(outside,0.),max(outside,0.))/max(.0003,blur*blur));
+  }
+  vec3 softboxes(vec3 r,float blur){
+    float key=panel(r,vec3(-.669,.380,.639),vec3(.690,0.,.724),vec2(.17,.48),blur);
+    float fill=panel(r,vec3(.678,.269,.684),vec3(.710,0.,-.704),vec2(.24,.23),blur*1.35);
+    float edge=panel(r,vec3(-.736,.285,-.615),vec3(-.641,0.,.767),vec2(.112,.55),blur*.79);
+    return key*vec3(2.30,2.14,1.98)+fill*vec3(.67,.77,.96)+edge*vec3(1.34,1.32,1.28);
+  }
+  vec3 fresnelSchlick(vec3 f0,float facing){
+    return f0+(1.-f0)*pow(1.-clamp(facing,0.,1.),5.);
+  }
+`;
 const lightYaw={value:.12},environment={value:null},sceneTint={value:new T.Color()},open={value:0};
 const textureCache=new Map();
 function lighting(id){
   const filename=['eden','vesper','sanctus'][id];
   if(!textureCache.has(id)){
     const map=new T.TextureLoader().load(new URL('./assets/'+filename+'.jpg',import.meta.url).href);
-    map.colorSpace=T.SRGBColorSpace;map.wrapS=T.MirroredRepeatWrapping;
+    map.colorSpace=T.SRGBColorSpace;map.wrapS=T.RepeatWrapping;
     textureCache.set(id,map)
   }
   environment.value=textureCache.get(id);
   sceneTint.value.setHex([0xffe6d9,0xc5d5ff,0xffd098][id])
 }
-function metal(color,roughness=.21,metalness=1){
+function metal(color,roughness=.21,metalness=1,brushed=false){
   return new T.ShaderMaterial({
-    uniforms:{finish:{value:new T.Color(color)},gloss:{value:roughness},reflectivity:{value:metalness},lightYaw,environment,sceneTint},
+    uniforms:{finish:{value:new T.Color(color)},gloss:{value:roughness},reflectivity:{value:metalness},brush:{value:Number(brushed)},lightYaw,environment,sceneTint},
     vertexShader:`
       varying vec3 normalView;
-      varying vec3 eye;
+      varying vec3 surface;
       void main(){
         normalView=normalMatrix*normal;
-        vec4 mv=modelViewMatrix*vec4(position,1.);
-        eye=mv.xyz;
-        gl_Position=projectionMatrix*mv;
+        surface=position;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader:`
       uniform vec3 finish,sceneTint;
       uniform sampler2D environment;
-      uniform float gloss,reflectivity,lightYaw;
-      varying vec3 normalView;
-      varying vec3 eye;
-      float strip(float x,float w,float blur){return 1.-smoothstep(w,w+blur,abs(x));}
+      uniform float gloss,reflectivity,brush,lightYaw;
+      varying vec3 normalView,surface;
+      ${finishLightingGLSL}
       void main(){
-        vec3 N=normalize(normalView);
-        vec3 R=reflect(normalize(vec3(eye.xy*.00089,-1.)),N);
-        float a=atan(R.x,R.z)+lightYaw+.22*R.y;
-        vec2 st=vec2(.5+a*.159155,.5+.48*R.y);
-        vec3 garden=texture2D(environment,st,gloss*6.).rgb;
-        float g=.038+gloss*.52;
-        float key=strip(a+.86,.098,g)*1.32 + strip(a+.49,.014,g*.68)*2.8;
-        float soft=strip(a-.45,.22,g*2.7)*.98 + strip(a-1.10,.045,g)*1.62;
-        float rim=strip(a+2.42,.09,g)*2.0 + strip(a+1.44,.028,g)*.92+strip(a-2.6,.38,g)*.62;
-        float sky=strip(R.y-.84,.032,g)*1.55+strip(R.y+.71,.038,g)*.85;
-        float grain=fract(sin(dot(floor(eye.xy*1.35),vec2(12.9898,78.233)))*43758.5453)-.5;
-        float fresnel=pow(1.-abs(N.z),4.);
-        float bounce=clamp(.65+N.y*.29,.16,1.);
-        float cards=(key+soft+rim+sky)*(.91+grain*gloss*.16);
-        vec3 field=.052*sceneTint+(.48+N.y*.18)*garden;
-        field+=vec3(.99,.97,.94)*cards*(.71+.28*R.y);
-        vec3 metal=finish*field*(.54+.62*bounce);
-        vec3 diffuse=finish*(.26+.54*max(dot(N,normalize(vec3(-.25,.62,.94))),0.));
-        vec3 result=mix(diffuse,metal,reflectivity)+(.072+.32*fresnel)*max(0.,cards-.84);
-        result+=fresnel*garden*.23;
+        vec3 n=normalize(normalView);
+        vec3 v=vec3(0.,0.,1.); // Orthographic camera: one parallel viewing direction.
+        vec3 r=reflect(-v,n);
+        float grainPhase=surface.y*420.;
+        float grain=(sin(grainPhase)+.43*sin(grainPhase*.47+surface.x*17.))*.699;
+        grain*=1.-smoothstep(.7,3.8,fwidth(grainPhase));
+        float blur=.070+gloss*.43+grain*brush*.017;
+        vec3 f=fresnelSchlick(mix(vec3(.045),finish,reflectivity),dot(n,v));
+        float top=clamp(.53+r.y*.32,.12,.87);
+        vec3 env=gardenLight(environment,r,lightYaw,1.+gloss*7.);
+        vec3 studio=mix(vec3(.063,.066,.074),vec3(.29,.30,.32),top);
+        vec3 reflection=studio+env*.37+sceneTint*.015+softboxes(r,blur)*(.74-gloss*.55);
+        vec3 albedo=finish*(.34+.48*max(dot(n,normalize(vec3(-.48,.61,.55))),0.));
+        vec3 result=(albedo*(1.-reflectivity)*(1.-f)+reflection*f)*(1.+grain*brush*.055);
         gl_FragColor=vec4(result,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -167,9 +184,9 @@ function caseStamp(id){
 }
 function build(id,atlas){
   const s=styles[id],root=new T.Group();
-  const alloy=metal(s.alloy,.24),high=metal(s.polish,.12),dark=metal(s.shadow,.28),steel=metal(0xd0d5da,.22),
-    bright=metal(0xffcf78,.17),black=metal(0x191521,.36,.74),enamel=metal(s.jewel,.14,.53),
-    ruby=metal(0xb2042b,.14,.39),mark=metal(id===0?0x702c1c:s.polish,.18,.72);
+  const alloy=metal(s.alloy,.30,.94,true),high=metal(s.polish,.13,.98),dark=metal(s.shadow,.34,.92,true),steel=metal(0xc8cdd0,.28,.96,true),
+    bright=metal(0xe4b877,.22,.96),black=metal(0x191821,.43,.33),enamel=metal(s.jewel,.18,.12),
+    ruby=metal(0x9d183b,.16,.12),mark=metal(id===0?0x702c1c:s.polish,.18,.72);
   const light=new T.MeshBasicMaterial({color:s.light});
   const body=group(root),strap=group(root),bezel=group(root),face=group(root),hands=group(root),gearbox=group(root),back=group(root);
   const planes=[back,body,gearbox,face,hands,bezel];
@@ -197,7 +214,7 @@ function build(id,atlas){
   mesh(crown,new T.SphereGeometry(.095,24,12),enamel,0,0,.172).scale.z=.45;
   // Articulated elliptical bracelet. Segments meet at the pins, including across the clasp.
   let ry=1.78,rz=1.56,from=.645,links=id===1?32:36,step=(TAU-2*from)/links;
-  const ceramic=metal(id===1?0x263552:0x19171a,.25,.68);
+  const ceramic=metal(id===1?0x263552:0x19171a,.22,.10);
   for(let k=0;k<links;k++){
     const a=from+(k+.5)*step, w=.91+.094*(.5+.5*cos(a)), length=Math.hypot(ry*cos(a),rz*sin(a))*step;
     const pivot=group(strap,0,ry*sin(a),rz*cos(a));
@@ -233,16 +250,32 @@ function build(id,atlas){
     }
   }
   const lens=new T.ShaderMaterial({
-    uniforms:{environment},
+    uniforms:{environment,lightYaw},
     transparent:true,depthWrite:false,
-    vertexShader:'varying vec3 n; varying vec2 plane; void main(){plane=position.xz;n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`varying vec3 n; varying vec2 plane; uniform sampler2D environment;
-    void main(){vec3 normal=normalize(n);float slope=plane.x+.63*plane.y-.48*normal.x;
-      float cut=smoothstep(.86,1.,abs(slope))*.16 + (1.-smoothstep(.0,.28,abs(slope+.7)))*.095;
-      float fres=pow(1.-abs(normal.z),2.);
-      vec3 reflection=texture2D(environment,.5+plane*.29+normal.xy*.35,2.).rgb;
-      gl_FragColor=vec4(mix(vec3(.82,.89,.97),sqrt(reflection),.44),.025+.34*fres+cut*.71);
-    }`
+    vertexShader:`varying vec3 n; varying vec2 plane;
+      void main(){
+        plane=position.xz/.867;
+        n=normalMatrix*normal;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`varying vec3 n; varying vec2 plane;
+      uniform sampler2D environment; uniform float lightYaw;
+      ${finishLightingGLSL}
+      void main(){
+        vec3 normal=normalize(n), v=vec3(0.,0.,1.);
+        vec3 r=reflect(-v,normal);
+        float facing=clamp(dot(normal,v),0.,1.);
+        // Low head-on reflection, stronger edge reflection, with a subtle sapphire coating.
+        float fresnel=.021+.46*pow(1.-facing,5.);
+        float lip=smoothstep(.91,1.,length(plane));
+        vec3 card=softboxes(r,.097);
+        vec3 reflected=.45*gardenLight(environment,r,lightYaw,2.)+card+vec3(.12,.145,.18);
+        reflected*=mix(vec3(.91,.97,1.07),vec3(1.),facing);
+        float alpha=clamp(fresnel*(.32+.52*min(1.4,dot(reflected,vec3(.2126,.7152,.0722))))+.059*lip,0.,.49);
+        gl_FragColor=vec4(reflected,alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
   });
   const glass=mesh(bezel,new T.SphereGeometry(.867,64,16,0,TAU,0,PI/2),lens,0,0,.23);
   glass.rotation.x=PI/2;glass.scale.y=.083;
@@ -262,14 +295,15 @@ function build(id,atlas){
       void main(){
         vec2 p=tex*2.-1.;vec3 n=normalize(nd);
         float radius=length(p);
-        vec3 ink=texture2D(dial,tex).rgb;
-        float sector=atan(p.y,p.x)-n.x*2.5;
-        float shine=.90+.19*cos(2.*sector+.21)+.075*sin(5.*sector);
-        float edge=1.-.52*smoothstep(.87,1.,radius);
+        vec3 pigment=texture2D(dial,tex).rgb;
+        float lambert=max(0.,dot(n,normalize(vec3(-.35,.64,.68))));
+        float directional=smoothstep(-1.1,.95,-.57*p.x+.48*p.y+n.x*.6);
+        float edge=1.-.25*smoothstep(.87,1.,radius);
         vec2 v=p-vec2(.024,-.034);
         float shadow=max(handShade(v,vec2(-.511,.351),.082),handShade(v,vec2(.695,.504),.072));
-        vec3 result=ink*edge*shine*(1.-shadow*.46*(1.-open));
-        result+=.04*sceneTint*pow(max(0.,cos(sector*2.)),9.)*radius;
+        float sheen=pow(max(0.,dot(n,normalize(vec3(-.16,.33,.93)))),17.);
+        vec3 result=pigment*edge*(.66+.22*lambert+.17*directional)*(1.-shadow*.29*(1.-open));
+        result+=sceneTint*.019*sheen*(.45+.55*directional);
         gl_FragColor=vec4(result,1.);
         #include <colorspace_fragment>
       }`
@@ -377,9 +411,10 @@ function build(id,atlas){
 export async function makeStage(el,first,context){
   const atlas=new Image();atlas.src=new URL('./assets/enamel.jpg',import.meta.url);await atlas.decode();
   const renderer=new T.WebGLRenderer({canvas:el,context,alpha:true,antialias:true,powerPreference:'high-performance'});
-  renderer.setClearColor(0,0);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
+  renderer.setClearColor(0,0);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,1,15000);
   camera.position.z=6000;
+  renderer.debug.checkShaderErrors=true;
   let model,w=1,h=1,theme=first;
   function choose(id){
     if(model){
@@ -405,7 +440,7 @@ export async function makeStage(el,first,context){
     // Keep the face visually centered while the bracelet swings behind it.
     root.position.set(x-scale*.96*sin(yaw)*(1-spread),y+scale*.96*sin(pitch)*(1-spread),0);
     model.update(t,spread,portrait,selected);
-    lightYaw.value=.09+.078*sin(.49*t)+theme*.012;open.value=spread;
+    lightYaw.value=.14+theme*.035;open.value=spread;
     renderer.render(scene,camera)
   },thumbnail(id){return canvasFace(id,atlas).canvas}}
 }

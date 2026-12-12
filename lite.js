@@ -13,7 +13,7 @@ export function makeLite(first){
     const images=['0%','50%','100%'];
     const ink=['#602918','#edf2ff','#ffdb93'][id];
     const deep=['#40170d','#161824','#382109'][id];
-    const finish='linear-gradient(104deg,'+deep+',var(--dial-metal) 14%,#fff7e6 19%,var(--dial-metal) 26%,'+deep+' 51%,var(--dial-metal) 65%,#fffcec 80%,var(--dial-metal) 91%,'+deep+')';
+    const finish='repeating-linear-gradient(2deg,#fff1 0 .45px,transparent .45px 1.65px),linear-gradient(111deg,'+deep+' 0%,color-mix(in srgb,var(--dial-metal) 66%,black) 16%,var(--dial-metal) 33%,color-mix(in srgb,var(--dial-metal) 69%,#eee9df) 42%,var(--dial-metal) 52%,'+deep+' 80%,var(--dial-metal) 100%)';
     const ceramic='linear-gradient(120deg,#0b0c13,#414458 40%,#10141c 57%,#222633 90%)';
     const bracelet=make(root,'');
     for(let i=0;i<34;i++){
@@ -27,9 +27,9 @@ export function makeLite(first){
       make(mid,'inset:0;border-radius:50%;background:'+finish+';transform:translateZ('+(i*3-19)+'px)');
     }
     make(mid,'right:-15px;top:88px;height:24px;width:19px;border-radius:4px;background:'+finish);
-    rim.style.cssText+=';box-shadow:inset 0 0 6px #24170d80;background:linear-gradient(143deg,#fff6, transparent 36%,transparent 72%,#fff2)';
-    const flutes=id?'':'repeating-conic-gradient(#371c0d52 0deg, #fff4 1.6deg, #9e4f2836 3.2deg),';
-    make(rim,'inset:0;border-radius:50%;background:'+flutes+'conic-gradient(from 6deg,var(--dial-metal),#fff6e3 7%,'+deep+' 14%,var(--dial-metal) 21%,#fff5d9 35%,var(--dial-metal) 44%,'+deep+' 55%,var(--dial-metal) 64%,#fff6e0 76%,'+deep+' 95%,var(--dial-metal));mask-image:radial-gradient(circle,#0000 61%,#000 62%);box-shadow:inset 0 0 0 1px #754a27,inset 0 0 0 3px #fff5');
+    rim.style.cssText+=';box-shadow:inset 0 0 6px #24170d80;background:linear-gradient(143deg,#d9e8ff20, transparent 38%,transparent 75%,#ecf1ff0b)';
+    const flutes=id?'':'repeating-conic-gradient(#371c0d24 0deg, #fff2 1.5deg, #9e4f2816 3deg),';
+    make(rim,'inset:0;border-radius:50%;background:'+flutes+'conic-gradient(from 6deg,var(--dial-metal),color-mix(in srgb,var(--dial-metal) 63%,#eee8df) 10%,var(--dial-metal) 23%,'+deep+' 39%,var(--dial-metal) 59%,color-mix(in srgb,var(--dial-metal) 72%,#eee9e1) 72%,var(--dial-metal) 82%,'+deep+' 95%,var(--dial-metal));mask-image:radial-gradient(circle,#0000 61%,#000 62%);box-shadow:inset 0 0 0 1px #754a27,inset 0 0 0 3px #fff5');
     make(rim,'inset:10px;border:2px solid var(--dial-metal);border-radius:50%;box-shadow:inset 0 1px 8px #170f0ac0,0 0 3px #0008');
     dial.style.cssText+=';inset:auto;left:-90px;top:-90px;width:180px;height:180px;border:3px solid var(--dial-metal);color:'+ink+';text-align:center;background:url(assets/enamel.jpg) '+images[id]+' center/300% 100%';
     make(dial,'width:100%;top:16px;font:22px/1 Georgia;text-shadow:1px 1px 2px #3338;').textContent='✝';
